@@ -1,5 +1,5 @@
 # Production image: runtime dependencies + ASGI server (HTTP + WebSockets).
 -c base.txt
 -r base.in
-uvicorn>=0.35
-websockets>=17.3
+uvicorn>=0.55.0
+websockets>=17.4

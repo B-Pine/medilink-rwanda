@@ -44,7 +44,7 @@
     "typescript": "catalog:",
     "vite": "catalog:",
     "vite-plugin-pwa": "catalog:",
-    "vite-prerender-plugin": "0.5.14",
+    "vite-prerender-plugin": "0.5.15",
     "vitest": "catalog:",
     "vitest-axe": "catalog:",
     "workbox-build": "catalog:",

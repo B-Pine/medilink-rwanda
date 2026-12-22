@@ -39,6 +39,7 @@ export function TicketPass({
   headingLevel = 2,
   layout = "stack",
   raised = false,
+  metrics = true,
   className,
 }: {
   visit: PatientVisit;
@@ -46,6 +47,8 @@ export function TicketPass({
   layout?: "stack" | "row";
   /** The page's one raised object: no outline, a shadow that follows the notches. */
   raised?: boolean;
+  /** People ahead and the estimate; off where the page shows them larger (the live tracker). */
+  metrics?: boolean;
   /** The list form: a smaller number, the metrics on one line. */
   compact?: boolean;
   /** Several profiles on the account: say whose ticket this is. */
@@ -143,7 +146,7 @@ export function TicketPass({
             {headline}
           </div>
         )}
-        {waiting && (
+        {waiting && metrics && (
           <dl
             className={cx(
               "m-0 grid gap-x-6 gap-y-3",

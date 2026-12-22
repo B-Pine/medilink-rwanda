@@ -5,7 +5,14 @@ import {
   socketUrl,
   type PatientVisit,
 } from "@medilink/api-client";
-import { Alert, Button, cx, Dialog, ProgressDots, TextField, TicketNumber } from "@medilink/ui";
+import {
+  AdaptiveSheet,
+  Alert,
+  buttonClassName,
+  ProgressDots,
+  Skeleton,
+  TextField,
+} from "@medilink/ui";
 import { formatTime } from "@medilink/ui/i18n";
 import {
   Check,
@@ -13,6 +20,8 @@ import {
   MapPin,
   MegaphoneSimple,
   PersonSimpleWalk,
+  Ticket,
+  Warning,
 } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
@@ -22,7 +31,18 @@ import { Link, useNavigate, useParams } from "react-router";
 import { paths } from "../../app/paths";
 import { useApi } from "../../app/services";
 import { env } from "../../env";
-import { PageHeader, panelClass } from "../dashboard/kit";
+import { PageHeader } from "../dashboard/kit";
+import {
+  Action,
+  EmptyState,
+  LiveIndicator,
+  Panel,
+  TicketPass,
+  Timeline,
+  type TimelineState,
+} from "../dashboard/ui";
+import { arrivalKey } from "../dashboard/visits";
+import { useProfiles } from "../profile/ProfileLayout";
 
 export const trackerKey = ["tracker", "visits"] as const;
 
@@ -91,7 +111,7 @@ function useWakeLock() {
 
 const time = (iso: string, lang: string) => formatTime(iso, lang);
 
-/** /visits/:visitId (design 07 §3.3): the signature screen. */
+/** /dashboard/queue/:visitId (design 07 §3.3, upgrade 18 §6.7): the signature screen. */
 export function TrackerPage() {
   const { t, i18n } = useTranslation();
   const { visitId = "" } = useParams();
@@ -102,30 +122,39 @@ export function TrackerPage() {
   const lang = i18n.resolvedLanguage ?? "rw";
 
   return (
-    <div className="flex w-full flex-col gap-6">
+    <div className="flex w-full flex-col gap-6 lg:gap-8">
       <PageHeader
         title={t("tracker.title")}
         back={{ to: paths.queue, label: t("dashboard.queue.back") }}
+        actions={visit && <LiveIndicator status={online ? "live" : "offline"} />}
       />
       {!online && visits.data && (
-        <Alert tone="warning" title={t("tracker.offline")}>
-          <span className="inline-flex items-center gap-2">
-            <CloudSlash aria-hidden="true" />
+        <p
+          role="status"
+          className="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-2xl bg-attention-bg px-4 py-3 text-body-sm text-fg"
+        >
+          <CloudSlash aria-hidden="true" className="size-5 shrink-0 text-attention" />
+          <span className="font-medium">{t("tracker.offline")}</span>
+          <span className="text-fg-secondary tabular-nums">
             {t("tracker.lastUpdated", {
               time: time(visits.data.results[0]?.updated_at ?? new Date().toISOString(), lang),
             })}
           </span>
-        </Alert>
+        </p>
       )}
-      {visits.isPending && <p className="m-0 text-fg-secondary">{t("tracker.loading")}</p>}
+      {visits.isPending && <Skeleton height="16rem" className="rounded-3xl" />}
       {visits.data && !visit && (
-        <div className={cx(panelClass, "flex max-w-[40rem] flex-col gap-3 p-5")}>
-          <p className="m-0 font-heading text-h3">{t("tracker.noVisitTitle")}</p>
-          <p className="m-0 text-fg-secondary">{t("tracker.noVisit")}</p>
-          <Link to={paths.queue} className="font-semibold">
-            {t("dashboard.queue.back")}
-          </Link>
-        </div>
+        <EmptyState
+          icon={Ticket}
+          title={t("tracker.noVisitTitle")}
+          body={t("tracker.noVisit")}
+          headingLevel={2}
+          action={
+            <Link to={paths.queue} className={buttonClassName({ variant: "secondary" })}>
+              {t("dashboard.queue.back")}
+            </Link>
+          }
+        />
       )}
       {visit && <Tracker visit={visit} lang={lang} />}
     </div>
@@ -134,134 +163,119 @@ export function TrackerPage() {
 
 function Tracker({ visit, lang }: { visit: PatientVisit; lang: string }) {
   const { t } = useTranslation();
-  const name = visit.service_name_i18n[lang as "rw"] || visit.service_name_i18n.en;
   const called = visit.state === "called";
+  const waiting = visit.state === "waiting";
   const [acknowledged, setAcknowledged] = useState<string | null>(null);
   const takeover = called && acknowledged !== `${visit.visit_id}-${visit.version}`;
   const stageIndex = STAGES.indexOf(visit.stage as (typeof STAGES)[number]);
+  const showWho = (useProfiles().data?.results.length ?? 0) > 1;
+  const steps = STAGES.map((stage, i) => {
+    const state: TimelineState =
+      i < stageIndex ? "done" : i === stageIndex ? "current" : "upcoming";
+    return { key: stage, title: t(`tracker.stages.${stage}`), state };
+  });
 
   return (
-    // the ticket and what to do now on the left; the visit's steps and the exits beside it
-    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+    // the pass and what to do now; the visit's steps and the way out beside it
+    <div className="grid items-start gap-8 lg:grid-cols-12 lg:gap-10">
       {takeover && (
         <CalledTakeover
           visit={visit}
           onAcknowledge={() => setAcknowledged(`${visit.visit_id}-${visit.version}`)}
         />
       )}
-      <div className="flex min-w-0 flex-col gap-6">
-        <section
-          aria-labelledby="ticket"
-          className={cx(
-            panelClass,
-            "flex flex-col items-center gap-5 px-5 py-8 text-center shadow-card sm:px-8",
-            called && "border-attention-solid",
-          )}
-        >
-          <p className="m-0 text-fg-secondary">
-            {visit.facility_name} · {name}
-          </p>
-          <div className="flex flex-col items-center gap-1">
-            <h2 id="ticket" className="sr-only">
-              {t("tracker.yourTicket")}
-            </h2>
-            <TicketNumber
-              number={visit.ticket_number}
-              size="display"
-              stub
-              tone={visit.state === "called" ? "attention" : "brand"}
-            />
-            <span className="text-fg-secondary">{t("tracker.yourTicket")}</span>
-          </div>
-          {visit.state === "waiting" && (
-            <div className="flex flex-col items-center gap-2" aria-live="polite">
-              <ProgressDots
-                ahead={visit.ahead}
-                label={t("tracker.ahead", { count: visit.ahead })}
-              />
-              <p className="m-0 font-heading text-h3">
-                {t("tracker.ahead", { count: visit.ahead })}
-              </p>
-            </div>
-          )}
-          {called && (
-            <p
-              className="m-0 rounded-md bg-warning-bg px-4 py-2 font-heading text-h3 text-warning"
-              aria-live="assertive"
-            >
-              {t("tracker.calledTo", { room: visit.service_point ?? "" })}
+      <div className="flex min-w-0 flex-col gap-8 lg:col-span-8">
+        <TicketPass
+          visit={visit}
+          layout="row"
+          raised
+          metrics={false}
+          showWhose={showWho}
+          headline={<Readout visit={visit} lang={lang} />}
+          footer={
+            <p className="m-0 flex flex-wrap gap-x-2 gap-y-1 text-caption text-fg-muted">
+              <span className="tabular-nums">
+                {t("dashboard.queue.updated", { time: time(visit.updated_at, lang) })}
+              </span>
+              <span aria-hidden="true">·</span>
+              <span>{t(`dashboard.queue.arrival.${arrivalKey(visit)}`)}</span>
             </p>
-          )}
-          {visit.state === "in_service" && (
-            <p className="m-0 font-heading text-h3 text-brand">{t("tracker.inService")}</p>
-          )}
-          {visit.state === "waiting" && <WaitBlock visit={visit} lang={lang} />}
-        </section>
+          }
+        />
 
-        {visit.is_remote && !visit.remote_arrival_confirmed_at && visit.state === "waiting" && (
+        {visit.is_remote && !visit.remote_arrival_confirmed_at && waiting && (
           <RemoteArrival visit={visit} />
         )}
+        {waiting && visit.travel_minutes === null && <TravelTime visit={visit} />}
       </div>
 
-      <aside className="flex flex-col gap-4 lg:sticky lg:top-24">
-        <section aria-labelledby="stages" className={cx(panelClass, "overflow-hidden")}>
-          <h2
-            id="stages"
-            className="m-0 border-b border-border px-5 py-4 font-heading text-body font-bold"
-          >
+      <Panel className="lg:sticky lg:top-[5.5rem] lg:col-span-4">
+        <section aria-labelledby="stages" className="flex flex-col gap-4 px-5 py-5 sm:px-6">
+          <h2 id="stages" className="m-0 text-body font-semibold text-fg">
             {t("tracker.stagesTitle")}
           </h2>
-          <ol className="m-0 flex list-none flex-col p-5">
-            {STAGES.map((stage, i) => {
-              const done = i < stageIndex;
-              const current = i === stageIndex;
-              return (
-                <li
-                  key={stage}
-                  aria-current={current ? "step" : undefined}
-                  className="relative flex items-center gap-3 pb-5 last:pb-0"
-                >
-                  {i < STAGES.length - 1 && (
-                    <span
-                      aria-hidden="true"
-                      className={cx(
-                        "absolute top-7 left-[0.6875rem] h-[calc(100%-1.75rem)] w-px",
-                        done ? "bg-primary" : "bg-border",
-                      )}
-                    />
-                  )}
-                  <span
-                    aria-hidden="true"
-                    className={cx(
-                      "relative grid size-6 shrink-0 place-items-center rounded-full border-2 text-caption font-bold tabular-nums",
-                      done && "border-primary bg-primary text-on-primary",
-                      current && "border-primary bg-brand-subtle text-on-brand-subtle",
-                      !done && !current && "border-border bg-surface text-fg-muted",
-                    )}
-                  >
-                    {done ? <Check weight="bold" className="size-3.5" /> : i + 1}
-                  </span>
-                  <span
-                    className={cx(
-                      "text-body-sm",
-                      current ? "font-semibold text-fg" : "text-fg-secondary",
-                    )}
-                  >
-                    {t(`tracker.stages.${stage}`)}
-                  </span>
-                </li>
-              );
-            })}
-          </ol>
+          <Timeline steps={steps} />
         </section>
-
-        {visit.state === "waiting" && <CancelVisit visit={visit} />}
-      </aside>
+        {waiting && (
+          <div className="px-3 py-3">
+            <CancelVisit visit={visit} />
+          </div>
+        )}
+      </Panel>
     </div>
   );
 }
 
-function WaitBlock({ visit, lang }: { visit: PatientVisit; lang: string }) {
+/**
+ * What the patient came to see, large: the people ahead (a polite live region), the facility's
+ * own estimate or why there is none, and when to leave home. Called: where to go, assertively.
+ */
+function Readout({ visit, lang }: { visit: PatientVisit; lang: string }) {
+  const { t } = useTranslation();
+  const est = visit.estimate;
+  if (visit.state === "called")
+    return (
+      <p className="dash-h2 m-0 text-fg" aria-live="assertive">
+        {t("tracker.calledTo", { room: visit.service_point ?? "" })}
+      </p>
+    );
+  if (visit.state === "in_service")
+    return <p className="dash-h2 m-0 text-brand">{t("tracker.inService")}</p>;
+  if (visit.state !== "waiting")
+    return <p className="dash-h2 m-0 text-fg">{t(`dashboard.queue.state.${visit.state}`)}</p>;
+  return (
+    <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-2.5" aria-live="polite">
+        <ProgressDots ahead={visit.ahead} label={t("tracker.ahead", { count: visit.ahead })} />
+        <p className="m-0 font-heading text-h2 font-semibold tracking-tight text-fg tabular-nums md:text-h1">
+          {t("tracker.ahead", { count: visit.ahead })}
+        </p>
+      </div>
+      <div className="flex flex-col gap-1.5">
+        {est.status ? (
+          <p className="m-0 text-body font-medium text-attention">
+            {t(`tracker.status.${est.status}`, { time: est.until ? time(est.until, lang) : "" })}
+          </p>
+        ) : est.min !== null && est.max !== null ? (
+          <p className="m-0 font-heading text-h3 font-semibold text-attention tabular-nums">
+            {t("tracker.wait", { min: est.min, max: est.max })}
+          </p>
+        ) : (
+          <p className="m-0 text-body text-fg-secondary">{t("dashboard.queue.noEstimateYet")}</p>
+        )}
+        {visit.leave_by && (
+          <p className="m-0 inline-flex items-center gap-2 text-body font-medium text-fg tabular-nums">
+            <PersonSimpleWalk aria-hidden="true" className="size-5 text-brand" />
+            {t("tracker.leaveBy", { time: time(visit.leave_by, lang) })}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** "Minutes from home to here": the facility's estimate then gives a time to leave home. */
+function TravelTime({ visit }: { visit: PatientVisit }) {
   const { t } = useTranslation();
   const api = useApi();
   const queryClient = useQueryClient();
@@ -270,59 +284,42 @@ function WaitBlock({ visit, lang }: { visit: PatientVisit; lang: string }) {
     mutationFn: () => api.queue.setTravelTime(visit.facility_id, Number(minutes)),
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: trackerKey }),
   });
-  const est = visit.estimate;
   return (
-    <div className="flex w-full flex-col gap-3">
-      <div className="rounded-lg bg-brand-subtle px-4 py-3 text-on-brand-subtle">
-        {est.status ? (
-          <p className="m-0 font-heading text-h3">
-            {t(`tracker.status.${est.status}`, { time: est.until ? time(est.until, lang) : "" })}
-          </p>
-        ) : (
-          <p className="m-0 font-heading text-h2 tabular-nums">
-            {t("tracker.wait", { min: est.min, max: est.max })}
-          </p>
-        )}
-        {visit.leave_by && (
-          <p className="m-0 mt-1 inline-flex items-center gap-2 font-semibold tabular-nums">
-            <PersonSimpleWalk aria-hidden="true" />
-            {t("tracker.leaveBy", { time: time(visit.leave_by, lang) })}
-          </p>
-        )}
-      </div>
-      {visit.travel_minutes === null && (
-        <form
-          noValidate
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (minutes) save.mutate();
-          }}
-          className="flex flex-wrap items-end justify-center gap-2 text-left"
-        >
-          <TextField
-            label={t("tracker.travelLabel")}
-            hint={t("tracker.travelHint")}
-            type="number"
-            inputMode="numeric"
-            min={0}
-            max={600}
-            value={minutes}
-            onChange={(e) => setMinutes(e.target.value)}
-            className="w-56"
-          />
-          <Button type="submit" variant="secondary" disabled={!minutes || save.isPending}>
-            {t("tracker.travelSave")}
-          </Button>
-        </form>
+    <form
+      noValidate
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (minutes && !save.isPending) save.mutate();
+      }}
+      className="flex flex-wrap items-end gap-3"
+    >
+      <TextField
+        label={t("tracker.travelLabel")}
+        hint={t("tracker.travelHint")}
+        type="number"
+        inputMode="numeric"
+        min={0}
+        max={600}
+        value={minutes}
+        onChange={(e) => setMinutes(e.target.value)}
+        className="w-full max-w-64"
+      />
+      <Action type="submit" disabled={!minutes} pending={save.isPending}>
+        {t("tracker.travelSave")}
+      </Action>
+      {save.isError && (
+        <p role="alert" className="m-0 w-full text-body-sm text-danger">
+          {t("tracker.failed")}
+        </p>
       )}
-    </div>
+    </form>
   );
 }
 
 /**
  * Remote joiners (design 07 §3.3 "I'm here – check in"; decision 2026-10-31): "I'm here" only
  * tells reception the patient says they arrived. Reception confirms the arrival; until then the
- * pass-over rule applies, so the banner warns near the front of the queue.
+ * pass-over rule applies, so the section warns near the front of the queue.
  */
 function RemoteArrival({ visit }: { visit: PatientVisit }) {
   const { t } = useTranslation();
@@ -347,26 +344,40 @@ function RemoteArrival({ visit }: { visit: PatientVisit }) {
   const nearFront = visit.ahead <= PASS_OVER_PLACES;
 
   return (
-    <section aria-labelledby="remote-arrival" className={cx(panelClass, "flex flex-col gap-3 p-5")}>
-      <h2 id="remote-arrival" className="m-0 flex items-center gap-2 font-heading text-h3">
-        <MapPin aria-hidden="true" className="size-5 text-brand" />
+    <section aria-labelledby="remote-arrival" className="flex flex-col gap-4">
+      <h2 id="remote-arrival" className="dash-h2 m-0 flex items-center gap-2 text-fg">
+        <MapPin aria-hidden="true" className="size-6 text-brand" />
         {t("tracker.remote.title")}
       </h2>
       {nearFront && (
-        <Alert tone="warning" title={t("tracker.remote.passOverTitle")}>
-          {claimed ? t("tracker.remote.passOverClaimed") : t("tracker.remote.passOver")}
-        </Alert>
+        <div className="flex gap-3 rounded-2xl bg-attention-bg px-4 py-3 text-body-sm text-fg">
+          <Warning aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-attention" />
+          <p className="m-0 flex flex-col gap-0.5">
+            <strong className="font-semibold">{t("tracker.remote.passOverTitle")}</strong>
+            <span>
+              {claimed ? t("tracker.remote.passOverClaimed") : t("tracker.remote.passOver")}
+            </span>
+          </p>
+        </div>
       )}
       {claimed ? (
-        <p className="m-0 text-fg-secondary" role="status">
+        <p className="m-0 flex items-start gap-2 text-fg-secondary" role="status">
+          <Check aria-hidden="true" weight="bold" className="mt-1 size-4 shrink-0 text-brand" />
           {t("tracker.remote.claimed")}
         </p>
       ) : (
         <>
           <p className="m-0 text-fg-secondary">{t("tracker.remote.body")}</p>
-          <Button size="lg" fullWidth loading={here.isPending} onClick={() => here.mutate()}>
+          <Action
+            variant="primary"
+            size="lg"
+            pending={here.isPending}
+            icon={<MapPin className="size-5" />}
+            onClick={() => here.mutate()}
+            className="w-full sm:w-auto sm:self-start"
+          >
             {t("tracker.remote.here")}
-          </Button>
+          </Action>
         </>
       )}
       {here.isError && (
@@ -380,11 +391,13 @@ function RemoteArrival({ visit }: { visit: PatientVisit }) {
   );
 }
 
+/** Leave the queue, after a confirmation; "Keep my place" has the focus. */
 function CancelVisit({ visit }: { visit: PatientVisit }) {
   const { t } = useTranslation();
   const api = useApi();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const keep = useRef<HTMLButtonElement>(null);
   const [confirming, setConfirming] = useState(false);
   const cancel = useMutation({
     mutationFn: () => api.queue.cancelVisit(visit.visit_id),
@@ -395,33 +408,40 @@ function CancelVisit({ visit }: { visit: PatientVisit }) {
   });
   return (
     <>
-      <Button variant="ghost" fullWidth onClick={() => setConfirming(true)} className="text-danger">
+      <Action variant="ghost" block className="text-danger!" onClick={() => setConfirming(true)}>
         {t("tracker.cancel")}
-      </Button>
+      </Action>
       {confirming && (
-        <Dialog
+        <AdaptiveSheet
           open
-          onOpenChange={(o) => !o && setConfirming(false)}
+          onOpenChange={(o) => !o && !cancel.isPending && setConfirming(false)}
           title={t("tracker.cancelTitle")}
           description={t("tracker.cancelBody", { ticket: visit.ticket_number })}
           closeLabel={t("tracker.close")}
+          initialFocus={keep}
           footer={
             <>
-              <Button variant="secondary" onClick={() => setConfirming(false)}>
+              <button
+                ref={keep}
+                type="button"
+                onClick={() => setConfirming(false)}
+                disabled={cancel.isPending}
+                className={buttonClassName({ variant: "secondary", className: "dash-press" })}
+              >
                 {t("tracker.keep")}
-              </Button>
-              <Button variant="danger" disabled={cancel.isPending} onClick={() => cancel.mutate()}>
+              </button>
+              <Action variant="danger" pending={cancel.isPending} onClick={() => cancel.mutate()}>
                 {t("tracker.cancelConfirm")}
-              </Button>
+              </Action>
             </>
           }
         >
-          {cancel.isError && (
+          {cancel.isError ? (
             <Alert tone="danger" role="alert">
               {t("tracker.failed")}
             </Alert>
-          )}
-        </Dialog>
+          ) : null}
+        </AdaptiveSheet>
       )}
     </>
   );
@@ -482,11 +502,7 @@ function CalledTakeover({
       <h2 id="called-title" className="m-0 font-heading text-display">
         {t("tracker.called")}
       </h2>
-      <TicketNumber
-        number={visit.ticket_number}
-        size="display"
-        className="text-[4rem] leading-none"
-      />
+      <p className="dash-ticket-number m-0">{visit.ticket_number}</p>
       <p className="m-0 font-heading text-h1">
         {t("tracker.goTo", { room: visit.service_point ?? "" })}
       </p>
@@ -494,7 +510,7 @@ function CalledTakeover({
         ref={button}
         type="button"
         onClick={onAcknowledge}
-        className="min-h-14 cursor-pointer rounded-lg bg-on-primary px-8 font-heading text-h3 font-bold text-primary"
+        className="dash-press min-h-14 cursor-pointer rounded-full bg-on-primary px-10 font-heading text-h3 font-semibold text-primary shadow-hero"
       >
         {t("tracker.coming")}
       </button>

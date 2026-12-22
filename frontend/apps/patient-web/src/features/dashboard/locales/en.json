@@ -283,7 +283,8 @@
       "upcoming": "Find a facility and book a time that suits you.",
       "past": "Visits you have had will show here.",
       "cancelled": "Visits that were cancelled will show here."
-    }
+    },
+    "copyCode": "Copy code"
   },
   "reschedule": {
     "title": "Choose a new time",

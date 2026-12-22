@@ -112,6 +112,17 @@ async function open(page, spec) {
   if (spec.from) {
     await page.goto(`${BASE}${spec.from}`);
     await settle(page);
+    // lists load after the shell: wait for a matching link before reading hrefs
+    await page
+      .waitForFunction(
+        (pattern) =>
+          [...document.querySelectorAll("main a")].some((a) =>
+            new RegExp(pattern).test(a.getAttribute("href") ?? ""),
+          ),
+        spec.link.source,
+        { timeout: 20000 },
+      )
+      .catch(() => undefined);
     const href = await page
       .locator("main a")
       .evaluateAll(

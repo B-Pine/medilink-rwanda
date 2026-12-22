@@ -283,7 +283,8 @@
       "upcoming": "Trouvez un établissement et réservez une heure qui vous convient.",
       "past": "Vos visites passées s'afficheront ici.",
       "cancelled": "Les visites annulées s'afficheront ici."
-    }
+    },
+    "copyCode": "Copier le code"
   },
   "reschedule": {
     "title": "Choisir une nouvelle heure",

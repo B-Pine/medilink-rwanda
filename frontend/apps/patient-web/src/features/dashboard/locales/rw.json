@@ -283,7 +283,8 @@
       "upcoming": "Shaka ikigo ufate isaha ikunogeye.",
       "past": "Ingendo wagize zizagaragara hano.",
       "cancelled": "Ingendo zahagaritswe zizagaragara hano."
-    }
+    },
+    "copyCode": "Koporora kode"
   },
   "reschedule": {
     "title": "Hitamo isaha nshya",

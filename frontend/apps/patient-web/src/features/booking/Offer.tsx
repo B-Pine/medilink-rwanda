@@ -1,6 +1,6 @@
 import { isApiError, type Booking, type RespondInput } from "@medilink/api-client";
 import { Alert, Button, Card, Dialog, SelectField, SwitchField, TextField } from "@medilink/ui";
-import { CalendarDots, Copy } from "@phosphor-icons/react";
+import { ArrowRight, CalendarDots, Clock, Copy } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -112,45 +112,81 @@ export function OfferBanner({ booking }: { booking: Booking }) {
   const change = booking.pending_change;
   if (!change) return null;
   const when = (iso: string) => `${day(iso, lang, "short")} ${time(iso, lang)}`;
+  // a doctor swap keeps the time: show what really changed, never "08:00 → 08:00"
+  const timeMoved =
+    !!change.previous_starts_at &&
+    new Date(change.previous_starts_at).getTime() !== new Date(booking.starts_at).getTime();
+  const doctorMoved =
+    !!change.previous_doctor && !!booking.doctor && change.previous_doctor !== booking.doctor;
   return (
-    <Alert tone="warning" title={t("booking.offer.title")}>
-      <div className="flex flex-col gap-3">
-        <p className="m-0">
-          {change.previous_starts_at
-            ? t("booking.offer.moved", {
-                from: when(change.previous_starts_at),
-                to: when(booking.starts_at),
-              })
-            : t("booking.offer.movedTo", { to: when(booking.starts_at) })}
-          {change.previous_doctor && booking.doctor && change.previous_doctor !== booking.doctor
-            ? ` ${t("booking.offer.doctor", { doctor: booking.doctor })}`
-            : ""}
-        </p>
-        <p className="m-0 text-body-sm">
-          {change.auto_accept
-            ? t("booking.offer.autoAccept", { time: when(change.reply_by) })
-            : t("booking.offer.answer")}
-        </p>
-        <div className="flex flex-wrap gap-2">
-          <Button
-            loading={respond.isPending && !cancelling}
-            onClick={() => respond.mutate({ response: "accept", version: booking.version })}
-          >
-            {t("booking.offer.keep")}
-          </Button>
-          <Button variant="secondary" onClick={() => setOther(true)}>
-            {t("booking.offer.other")}
-          </Button>
-          <Button variant="ghost" onClick={() => setCancelling(true)}>
-            {t("booking.offer.cancel")}
-          </Button>
-        </div>
-        {respond.isError && !cancelling && (
-          <p role="alert" className="m-0 text-danger">
-            {isApiError(respond.error) ? respond.error.message : t("booking.flow.failed")}
-          </p>
-        )}
+    // a soft amber card (upgrade 18 §6.5): what changed, by when to answer, three answers
+    <section
+      aria-labelledby="offer-title"
+      className="flex flex-col gap-4 rounded-[1.75rem] bg-attention-bg p-5 text-fg sm:p-6"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="offer-title" className="dash-h2 m-0 text-attention">
+          {t("booking.offer.title")}
+        </h2>
+        <span className="inline-flex items-center gap-1.5 text-body-sm font-medium text-attention tabular-nums">
+          <Clock aria-hidden="true" className="size-4" />
+          {t("dashboard.overview.answerBy", { time: when(change.reply_by) })}
+        </span>
       </div>
+      {/* the change at a glance; the sentence below says the same in words */}
+      <p
+        aria-hidden="true"
+        className="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 font-heading text-h3 tabular-nums"
+      >
+        {timeMoved ? (
+          <>
+            <s className="text-fg-muted decoration-1">{when(change.previous_starts_at!)}</s>
+            <ArrowRight className="size-5 text-attention" />
+            <span className="font-semibold text-fg">{when(booking.starts_at)}</span>
+          </>
+        ) : doctorMoved ? (
+          <>
+            <s className="text-fg-muted decoration-1">{change.previous_doctor}</s>
+            <ArrowRight className="size-5 text-attention" />
+            <span className="font-semibold text-fg">{booking.doctor}</span>
+          </>
+        ) : (
+          <span className="font-semibold text-fg">{when(booking.starts_at)}</span>
+        )}
+      </p>
+      <p className="m-0">
+        {timeMoved
+          ? t("booking.offer.moved", {
+              from: when(change.previous_starts_at!),
+              to: when(booking.starts_at),
+            })
+          : t("booking.offer.movedTo", { to: when(booking.starts_at) })}
+        {doctorMoved ? ` ${t("booking.offer.doctor", { doctor: booking.doctor })}` : ""}
+      </p>
+      <p className="m-0 text-body-sm text-fg-secondary">
+        {change.auto_accept
+          ? t("booking.offer.autoAccept", { time: when(change.reply_by) })
+          : t("booking.offer.answer")}
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          loading={respond.isPending && !cancelling}
+          onClick={() => respond.mutate({ response: "accept", version: booking.version })}
+        >
+          {t("booking.offer.keep")}
+        </Button>
+        <Button variant="secondary" onClick={() => setOther(true)}>
+          {t("booking.offer.other")}
+        </Button>
+        <Button variant="ghost" className="text-danger!" onClick={() => setCancelling(true)}>
+          {t("booking.offer.cancel")}
+        </Button>
+      </div>
+      {respond.isError && !cancelling && (
+        <p role="alert" className="m-0 text-danger">
+          {isApiError(respond.error) ? respond.error.message : t("booking.flow.failed")}
+        </p>
+      )}
       {other && <OtherTime booking={booking} onClose={() => setOther(false)} />}
       {cancelling && (
         <Dialog
@@ -181,7 +217,7 @@ export function OfferBanner({ booking }: { booking: Booking }) {
           )}
         </Dialog>
       )}
-    </Alert>
+    </section>
   );
 }
 

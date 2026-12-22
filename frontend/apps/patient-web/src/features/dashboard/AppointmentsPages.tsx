@@ -4,17 +4,10 @@ import {
   CalendarBlank,
   CalendarPlus,
   Check,
-  CheckCircle,
   Clock,
-  IdentificationBadge,
-  MapPin,
   NavigationArrow,
-  Phone,
-  Stethoscope,
-  Ticket,
-  type Icon,
 } from "@phosphor-icons/react";
-import { Button, buttonClassName, cx, Skeleton } from "@medilink/ui";
+import { buttonClassName, cx, Skeleton } from "@medilink/ui";
 import { formatDate, kigaliDate } from "@medilink/ui/i18n";
 import { useQuery } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
@@ -28,33 +21,42 @@ import { day, directionsUrl, pick, time } from "../booking/discovery";
 import { CalendarFeedCard, OfferBanner } from "../booking/Offer";
 import { useUpcoming } from "../booking/Upcoming";
 import { useProfiles } from "../profile/ProfileLayout";
-import { AppointmentRow, canCancel, canReschedule, usePastBookings } from "./AppointmentParts";
+import {
+  AppointmentRow,
+  canCancel,
+  canReschedule,
+  changesClosed,
+  useClosedReason,
+  usePastBookings,
+} from "./AppointmentParts";
 import { CancelAppointmentDialog, RescheduleDialog } from "./AppointmentDialogs";
 import { ComingUpSection } from "./ComingUp";
-import {
-  AppointmentBadge,
-  DateBlock,
-  ErrorBlock,
-  firstName,
-  isCancelled,
-  PageHeader,
-  panelClass,
-  useFacilityProfile,
-} from "./kit";
+import { firstName, isCancelled, PageHeader, useFacilityProfile } from "./kit";
 import {
   Action,
+  CopyButton,
+  DateBlock,
   EmptyState,
   ErrorState,
   FilterChips,
+  HeroCard,
+  KeyValue,
+  ListSection,
   MEDIA,
   Panel,
   PersonAvatar,
+  ProfileChip,
+  RelativeTimeChip,
   Rows,
   RowsSkeleton,
   Segmented,
+  StatusBadge,
+  Timeline,
   useMediaQuery,
   useStaggerOnce,
+  type TimelineState,
 } from "./ui";
+import { useToast } from "../../layout/Toasts";
 
 export {
   AppointmentMenu,
@@ -275,34 +277,8 @@ export function AppointmentsPage() {
 
 // ---- detail page -----------------------------------------------------------------------------
 
-/** One fact tile: icon tile and caption over the value (same tile as the facility page). */
-function Fact({
-  icon: FactIcon,
-  label,
-  children,
-}: {
-  icon: Icon;
-  label: string;
-  children: ReactNode;
-}) {
-  return (
-    <div className="flex flex-col gap-1 bg-surface px-5 py-4">
-      <dt className="flex flex-col gap-2 text-caption font-semibold text-fg-muted">
-        <span
-          aria-hidden="true"
-          className="grid size-8 place-items-center rounded-lg bg-brand-subtle text-brand"
-        >
-          <FactIcon weight="duotone" className="size-[1.125rem]" />
-        </span>
-        {label}
-      </dt>
-      <dd className="m-0 min-w-0 font-semibold break-words text-fg">{children}</dd>
-    </div>
-  );
-}
-
-/** A card with a title row, then its body flush to the edges (fact grids, lists). */
-function DetailCard({
+/** An open section on the page: a heading (and one quiet link), then its content. No card. */
+function DetailSection({
   id,
   title,
   action,
@@ -310,19 +286,13 @@ function DetailCard({
 }: {
   id: string;
   title: string;
-  action?: ReactNode;
+  action?: { to: string; label: string };
   children: ReactNode;
 }) {
   return (
-    <section aria-labelledby={id} className={cx(panelClass, "overflow-hidden")}>
-      <div className="flex min-h-14 items-center justify-between gap-3 border-b border-border px-5">
-        <h2 id={id} className="m-0 font-heading text-body font-bold tracking-tight text-fg">
-          {title}
-        </h2>
-        {action}
-      </div>
+    <ListSection id={id} title={title} action={action} className="gap-3">
       {children}
-    </section>
+    </ListSection>
   );
 }
 
@@ -335,14 +305,18 @@ const TIMELINE_END: Partial<Record<Booking["status"], string>> = {
 };
 
 /**
- * /dashboard/appointments/:id (upgrade 12 §6, redesign 2026-11-02): when and where first (date
- * tile, time, place, the change deadline), then the facts, the facility, what happened so far and
- * what to bring; the booking code on a ticket and the actions beside.
+ * /dashboard/appointments/:id (upgrade 18 §6.5): an open offer first; then when and where as the
+ * page's one raised card (the list row's date block morphs into it); the visit, the facility, what
+ * happens next and what to bring as open sections; the booking code and the actions in a soft
+ * panel beside (a sticky bar for Reschedule and Cancel on phones).
  */
 export function AppointmentDetailPage() {
   const { t, i18n } = useTranslation();
   const lang = i18n.resolvedLanguage ?? "rw";
   const api = useApi();
+  const toast = useToast();
+  const closedReason = useClosedReason();
+  const wide = useMediaQuery(MEDIA.lg);
   const { bookingId = "" } = useParams();
   const [dialog, setDialog] = useState<"cancel" | "reschedule" | null>(null);
   const appointment = useQuery({
@@ -359,9 +333,9 @@ export function AppointmentDetailPage() {
     return (
       <div className="flex flex-col gap-6">
         <Skeleton height="2.5rem" width="50%" />
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-          <Skeleton height="16rem" className="rounded-2xl" />
-          <Skeleton height="12rem" className="rounded-2xl" />
+        <div className="grid gap-8 lg:grid-cols-12">
+          <Skeleton height="14rem" className="rounded-[1.75rem] lg:col-span-8" />
+          <Skeleton height="12rem" className="rounded-[1.75rem] lg:col-span-4" />
         </div>
       </div>
     );
@@ -369,20 +343,35 @@ export function AppointmentDetailPage() {
     return (
       <div className="flex flex-col gap-6">
         <PageHeader title={t("dashboard.appointments.notFound")} back={back} />
-        <ErrorBlock
+        <ErrorState
           message={t("dashboard.appointments.notFoundBody")}
           onRetry={() => void appointment.refetch()}
+          pending={appointment.isFetching}
         />
       </div>
     );
 
   const end = TIMELINE_END[b.status];
-  const steps = [
-    { key: "booked", done: true },
-    { key: "day", done: end === "checkedIn" || end === "missed", date: b.starts_at },
-    ...(end ? [{ key: end, done: true }] : []),
-  ];
   const live = !isCancelled(b) && b.status !== "superseded";
+  const closed = changesClosed(b);
+  const steps: { key: string; title: string; meta?: string; state: TimelineState }[] = [
+    { key: "booked", title: t("dashboard.appointments.steps.booked"), state: "done" },
+    {
+      key: "day",
+      title: t("dashboard.appointments.steps.day"),
+      meta: `${day(b.starts_at, lang)} · ${time(b.starts_at, lang)}`,
+      state: end === "checkedIn" || end === "missed" ? "done" : end ? "upcoming" : "current",
+    },
+    ...(end
+      ? [
+          {
+            key: end,
+            title: t(`dashboard.appointments.steps.${end}`),
+            state: end === "checkedIn" ? ("done" as const) : ("stopped" as const),
+          },
+        ]
+      : []),
+  ];
   const deadline =
     b.status === "confirmed"
       ? b.can_change
@@ -390,258 +379,270 @@ export function AppointmentDetailPage() {
             time: `${day(b.change_until, lang, "short")} ${time(b.change_until, lang)}`,
           })
         : t("dashboard.appointments.changeClosed")
-      : t(`dashboard.status.${b.status === "superseded" ? "rescheduled" : b.status}`);
+      : null;
   const bring = [
     t("dashboard.appointments.bringItems.id"),
     b.cost.insurer_code ? t("dashboard.appointments.bringItems.insurance") : null,
     t("dashboard.appointments.bringItems.code", { code: b.booking_code }),
     t("dashboard.appointments.bringItems.papers"),
   ].filter((item): item is string => Boolean(item));
+  // directions only to a place the facility has confirmed (never a guessed pin)
+  const directions =
+    f?.verified && f.lat != null && f.lng != null ? directionsUrl(f.lat, f.lng) : null;
+
+  const reschedule = canReschedule(b) ? (
+    <Action
+      variant="primary"
+      block
+      icon={<CalendarBlank className="size-5" />}
+      onClick={() => setDialog("reschedule")}
+    >
+      {t("dashboard.appointments.reschedule")}
+    </Action>
+  ) : closed ? (
+    <div className="flex flex-col gap-1.5">
+      <Action block disabled icon={<CalendarBlank className="size-5" />}>
+        {t("dashboard.appointments.reschedule")}
+      </Action>
+      <p className="m-0 text-caption text-fg-secondary">{closedReason(b)}</p>
+    </div>
+  ) : null;
+  const cancel = canCancel(b) ? (
+    <Action block variant="ghost" className="text-danger!" onClick={() => setDialog("cancel")}>
+      {t("dashboard.appointments.cancel")}
+    </Action>
+  ) : null;
+
+  const panel = (
+    <Panel className="lg:sticky lg:top-[5.5rem]">
+      {/* the code the patient shows at reception */}
+      <section
+        aria-labelledby="appt-code"
+        className="flex flex-col items-start gap-2 px-5 py-5 sm:px-6"
+      >
+        <h2 id="appt-code" className="dash-overline m-0 text-fg-muted">
+          {t("dashboard.appointments.reference")}
+        </h2>
+        <p className="m-0 font-mono text-[1.5rem] leading-8 font-semibold tracking-[0.12em] text-fg tabular-nums">
+          {b.booking_code}
+        </p>
+        <p className="m-0 text-body-sm text-fg-secondary">{t("dashboard.appointments.showCode")}</p>
+        <CopyButton
+          value={b.booking_code}
+          label={t("dashboard.appointments.copyCode")}
+          onCopied={() => toast({ tone: "success", title: t("dashboard.copied") })}
+        />
+      </section>
+      <div className="flex flex-col gap-2 px-5 py-5 sm:px-6">
+        {wide && reschedule}
+        {directions && (
+          <a
+            href={directions}
+            target="_blank"
+            rel="noreferrer"
+            className={buttonClassName({
+              variant: "secondary",
+              fullWidth: true,
+              className: "dash-press",
+            })}
+          >
+            <NavigationArrow aria-hidden="true" className="size-5" />
+            {t("dashboard.appointments.directions")}
+            <ArrowSquareOut aria-hidden="true" className="size-4" />
+          </a>
+        )}
+        {live && (
+          <a
+            href={api.booking.icsUrl(b.id)}
+            download
+            className={buttonClassName({
+              variant: "secondary",
+              fullWidth: true,
+              className: "dash-press",
+            })}
+          >
+            <CalendarPlus aria-hidden="true" className="size-5" />
+            {t("booking.flow.addToCalendar")}
+          </a>
+        )}
+        {wide && cancel}
+      </div>
+    </Panel>
+  );
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-6 lg:gap-8">
       <PageHeader
         title={pick(b.service_name_i18n, lang)}
         subtitle={b.facility_name}
         back={back}
-        actions={<AppointmentBadge booking={b} />}
+        actions={<StatusBadge booking={b} />}
       />
-      {b.pending_change && <OfferBanner booking={b} />}
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <div className="flex min-w-0 flex-col gap-6">
-          {/* when and where: what the patient opens this page for */}
-          <section
-            aria-labelledby="appt-when"
-            className={cx(panelClass, "overflow-hidden shadow-card")}
-          >
-            <div className="flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:p-6">
-              <DateBlock iso={b.starts_at} size="lg" />
+      {/* one grid: phones read offer, when, code, then details; wide screens keep the panel on the right */}
+      <div className="grid items-start gap-8 lg:grid-cols-12 lg:gap-10">
+        {b.pending_change && (
+          <div className="min-w-0 lg:col-span-8 lg:col-start-1">
+            <OfferBanner booking={b} />
+          </div>
+        )}
+
+        {/* when and where: what the patient opens this page for */}
+        <div className="min-w-0 lg:col-span-8 lg:col-start-1">
+          <HeroCard flush aria-labelledby="appt-when">
+            <div className="flex gap-4 p-5 sm:gap-6 sm:p-7">
+              <span className="hidden sm:block">
+                <DateBlock iso={b.starts_at} size="L" morph decorative />
+              </span>
+              <span className="sm:hidden">
+                <DateBlock iso={b.starts_at} size="M" decorative />
+              </span>
               <div className="flex min-w-0 flex-1 flex-col gap-2">
-                <h2
-                  id="appt-when"
-                  className="m-0 font-heading text-h2 font-bold text-fg first-letter:uppercase"
-                >
+                <h2 id="appt-when" className="dash-h2 m-0 text-fg first-letter:uppercase">
                   {day(b.starts_at, lang)}
                 </h2>
-                <p className="m-0 inline-flex items-center gap-2 self-start rounded-full bg-attention-bg px-3 py-1 font-semibold text-attention tabular-nums">
-                  <Clock aria-hidden="true" weight="bold" className="size-4" />
-                  {time(b.starts_at, lang)}
-                  {b.ends_at ? ` – ${time(b.ends_at, lang)}` : ""}
-                </p>
-                <p className="m-0 flex flex-wrap items-center gap-x-4 gap-y-1 text-body-sm text-fg-secondary">
-                  <span className="inline-flex items-center gap-1.5">
-                    <MapPin aria-hidden="true" className="size-4 text-fg-muted" />
-                    {b.facility_name}
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-body font-medium text-fg tabular-nums">
+                    {time(b.starts_at, lang)}
+                    {b.ends_at ? ` – ${time(b.ends_at, lang)}` : ""}
                   </span>
-                  {b.doctor && (
-                    <span className="inline-flex items-center gap-1.5">
-                      <Stethoscope aria-hidden="true" className="size-4 text-fg-muted" />
-                      {b.doctor}
-                    </span>
-                  )}
+                  {live && <RelativeTimeChip iso={b.starts_at} />}
+                </div>
+                <p className="m-0 text-body-sm text-fg-secondary">
+                  {[b.facility_name, b.doctor].filter(Boolean).join(" · ")}
                 </p>
               </div>
             </div>
-            <p className="m-0 border-t border-border bg-subtle/60 px-5 py-3 text-body-sm text-fg-secondary sm:px-6">
-              {deadline}
-            </p>
-          </section>
-
-          <DetailCard id="appt-info" title={t("dashboard.appointments.info")}>
-            <dl className="m-0 grid gap-px bg-border sm:grid-cols-2">
-              <Fact icon={IdentificationBadge} label={t("dashboard.appointments.patient")}>
-                {b.patient_display_name}
-              </Fact>
-              {b.doctor && (
-                <Fact icon={Stethoscope} label={t("dashboard.appointments.doctor")}>
-                  {b.doctor}
-                </Fact>
-              )}
-              {b.service_point && (
-                <Fact icon={MapPin} label={t("dashboard.appointments.room")}>
-                  {b.service_point}
-                </Fact>
-              )}
-              <Fact icon={Ticket} label={t("dashboard.appointments.reference")}>
-                <span className="font-mono tracking-wider">{b.booking_code}</span>
-              </Fact>
-            </dl>
-            {b.symptoms.length > 0 && (
-              <div className="border-t border-border px-5 py-4">
-                <p className="m-0 mb-2 text-caption font-semibold text-fg-muted">
-                  {t("dashboard.appointments.reason")}
-                </p>
-                <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
-                  {b.symptoms.map((s) => (
-                    <li
-                      key={s.code}
-                      className="rounded-full bg-subtle px-3 py-1 text-body-sm font-semibold text-fg-secondary"
-                    >
-                      {s.label}
-                    </li>
-                  ))}
-                </ul>
-              </div>
+            {deadline && (
+              <p className="m-0 flex items-center gap-2 border-t border-border px-5 py-3 text-body-sm text-fg-secondary sm:px-7">
+                <Clock aria-hidden="true" className="size-4 shrink-0 text-attention" />
+                {deadline}
+              </p>
             )}
-          </DetailCard>
+          </HeroCard>
+        </div>
 
-          <DetailCard
+        <div
+          className={cx(
+            "min-w-0 lg:col-span-4 lg:col-start-9 lg:row-start-1 lg:self-stretch",
+            b.pending_change ? "lg:row-span-3" : "lg:row-span-2",
+          )}
+        >
+          {panel}
+        </div>
+
+        <div className="flex min-w-0 flex-col gap-8 lg:col-span-8 lg:col-start-1 lg:gap-10">
+          <DetailSection id="appt-info" title={t("dashboard.appointments.info")}>
+            <KeyValue
+              items={[
+                {
+                  label: t("dashboard.appointments.patient"),
+                  value: <ProfileChip name={b.patient_display_name} />,
+                },
+                ...(b.doctor
+                  ? [{ label: t("dashboard.appointments.doctor"), value: b.doctor }]
+                  : []),
+                ...(b.service_point
+                  ? [{ label: t("dashboard.appointments.room"), value: b.service_point }]
+                  : []),
+                ...(b.symptoms.length
+                  ? [
+                      {
+                        label: t("dashboard.appointments.reason"),
+                        wide: true,
+                        value: (
+                          <ul className="m-0 mt-1 flex list-none flex-wrap gap-2 p-0">
+                            {b.symptoms.map((symptom) => (
+                              <li
+                                key={symptom.code}
+                                className="rounded-full bg-surface px-3 py-1 text-body-sm text-fg-secondary shadow-soft"
+                              >
+                                {symptom.label}
+                              </li>
+                            ))}
+                          </ul>
+                        ),
+                      },
+                    ]
+                  : []),
+              ]}
+            />
+          </DetailSection>
+
+          <DetailSection
             id="appt-facility"
             title={t("dashboard.appointments.facility")}
-            action={
-              <Link
-                to={paths.facility(b.facility_slug)}
-                className="text-body-sm font-semibold text-link no-underline hover:underline"
-              >
-                {t("dashboard.appointments.facilityPage")}
-              </Link>
-            }
+            action={{
+              to: paths.facility(b.facility_slug),
+              label: t("dashboard.appointments.facilityPage"),
+            }}
           >
             {facility.isPending ? (
-              <div className="p-5">
-                <Skeleton height="4rem" />
-              </div>
-            ) : f ? (
-              <dl className="m-0 grid gap-px bg-border sm:grid-cols-2">
-                <Fact icon={MapPin} label={f.name}>
-                  <span className="font-normal text-fg-secondary">
-                    {[f.address, f.sector, f.district].filter(Boolean).join(", ")}
-                  </span>
-                </Fact>
-                {todayHours && (
-                  <Fact icon={Clock} label={t("dashboard.appointments.hoursToday")}>
-                    <span className="tabular-nums">
-                      {todayHours[1]} – {todayHours[2]}
-                    </span>
-                  </Fact>
-                )}
-                {f.phone && (
-                  <Fact icon={Phone} label={t("dashboard.appointments.phone")}>
-                    <a href={`tel:${f.phone}`} className="text-link tabular-nums">
-                      {f.phone}
-                    </a>
-                  </Fact>
-                )}
-              </dl>
+              <Skeleton height="3.5rem" className="rounded-xl" />
             ) : (
-              <p className="m-0 p-5 text-fg-secondary">{b.facility_name}</p>
+              <KeyValue
+                items={[
+                  {
+                    label: f?.name ?? b.facility_name,
+                    value: f
+                      ? [f.address, f.sector, f.district].filter(Boolean).join(", ") ||
+                        b.facility_name
+                      : b.facility_name,
+                  },
+                  ...(todayHours
+                    ? [
+                        {
+                          label: t("dashboard.appointments.hoursToday"),
+                          value: (
+                            <span className="tabular-nums">
+                              {todayHours[1]} – {todayHours[2]}
+                            </span>
+                          ),
+                        },
+                      ]
+                    : []),
+                  ...(f?.phone
+                    ? [
+                        {
+                          label: t("dashboard.appointments.phone"),
+                          value: (
+                            <a href={`tel:${f.phone}`} className="text-link tabular-nums">
+                              {f.phone}
+                            </a>
+                          ),
+                        },
+                      ]
+                    : []),
+                ]}
+              />
             )}
-          </DetailCard>
+          </DetailSection>
 
-          <div className="grid gap-6 md:grid-cols-2">
-            <DetailCard id="appt-timeline" title={t("dashboard.appointments.timeline")}>
-              <ol className="m-0 flex list-none flex-col p-5">
-                {steps.map((step, index) => (
-                  <li key={step.key} className="relative flex gap-3 pb-5 last:pb-0">
-                    {index < steps.length - 1 && (
-                      <span
-                        aria-hidden="true"
-                        className={cx(
-                          "absolute top-6 left-[0.6875rem] h-[calc(100%-1rem)] w-px",
-                          step.done ? "bg-primary" : "bg-border",
-                        )}
-                      />
-                    )}
-                    <span
-                      aria-hidden="true"
-                      className={cx(
-                        "relative grid size-6 shrink-0 place-items-center rounded-full border-2",
-                        step.done
-                          ? "border-primary bg-primary text-on-primary"
-                          : "border-border bg-surface",
-                      )}
-                    >
-                      {step.done && <Check weight="bold" className="size-3.5" />}
-                    </span>
-                    <span className="flex flex-col">
-                      <span className="font-semibold">
-                        {t(`dashboard.appointments.steps.${step.key}`)}
-                      </span>
-                      {"date" in step && step.date && (
-                        <span className="text-body-sm text-fg-secondary tabular-nums">
-                          {day(step.date, lang)} · {time(step.date, lang)}
-                        </span>
-                      )}
-                    </span>
-                  </li>
-                ))}
-              </ol>
-            </DetailCard>
-
-            <DetailCard id="appt-bring" title={t("dashboard.appointments.bring")}>
-              <ul className="m-0 flex list-none flex-col gap-3 p-5 text-body-sm text-fg-secondary">
+          <div className="grid gap-8 md:grid-cols-2">
+            <DetailSection id="appt-timeline" title={t("dashboard.appointments.timeline")}>
+              <Timeline steps={steps} label={t("dashboard.appointments.timeline")} />
+            </DetailSection>
+            <DetailSection id="appt-bring" title={t("dashboard.appointments.bring")}>
+              <ul className="m-0 flex list-none flex-col gap-3 p-0 text-body-sm text-fg-secondary">
                 {bring.map((item) => (
                   <li key={item} className="flex items-start gap-2.5">
-                    <CheckCircle
-                      aria-hidden="true"
-                      weight="fill"
-                      className="mt-0.5 size-4 shrink-0 text-primary"
-                    />
+                    <Check aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-brand" />
                     {item}
                   </li>
                 ))}
               </ul>
-            </DetailCard>
+            </DetailSection>
           </div>
         </div>
-
-        <aside className="flex flex-col gap-4 lg:sticky lg:top-24">
-          {/* the code the patient shows at reception, on the same ticket shape as queue tickets */}
-          <div className="ml-ticket-stub flex flex-col items-center gap-1.5 rounded-2xl border border-brand/30 bg-brand-subtle px-5 py-6 text-center">
-            <span className="text-caption font-semibold tracking-[0.14em] text-on-brand-subtle uppercase">
-              {t("dashboard.appointments.reference")}
-            </span>
-            <span className="font-mono text-h1 font-bold tracking-[0.2em] text-fg tabular-nums">
-              {b.booking_code}
-            </span>
-            <span className="text-body-sm text-fg-secondary">
-              {t("dashboard.appointments.showCode")}
-            </span>
-          </div>
-
-          <div className={cx(panelClass, "flex flex-col gap-2.5 p-4")}>
-            {canReschedule(b) && (
-              <Button fullWidth onClick={() => setDialog("reschedule")}>
-                <CalendarBlank aria-hidden="true" className="size-4" />
-                {t("dashboard.appointments.reschedule")}
-              </Button>
-            )}
-            {f?.lat != null && f.lng != null ? (
-              <a
-                href={directionsUrl(f.lat, f.lng)}
-                target="_blank"
-                rel="noreferrer"
-                className={buttonClassName({ variant: "secondary", fullWidth: true })}
-              >
-                <NavigationArrow aria-hidden="true" className="size-4" />
-                {t("dashboard.appointments.directions")}
-                <ArrowSquareOut aria-hidden="true" className="size-4" />
-              </a>
-            ) : null}
-            {live && (
-              <a
-                href={api.booking.icsUrl(b.id)}
-                download
-                className={buttonClassName({ variant: "secondary", fullWidth: true })}
-              >
-                <CalendarPlus aria-hidden="true" className="size-4" />
-                {t("booking.flow.addToCalendar")}
-              </a>
-            )}
-            {canCancel(b) && (
-              <Button
-                variant="ghost"
-                fullWidth
-                onClick={() => setDialog("cancel")}
-                className="text-danger"
-              >
-                {t("dashboard.appointments.cancel")}
-              </Button>
-            )}
-          </div>
-        </aside>
       </div>
+
+      {/* phones and tablets: the two changes people come for stay in reach */}
+      {!wide && (reschedule || cancel) && (
+        <div className="sticky bottom-16 z-10 -mx-4 flex flex-col gap-2 bg-page/95 px-4 py-3 shadow-soft backdrop-blur-sm sm:-mx-6 sm:px-6 md:bottom-0">
+          {reschedule}
+          {cancel}
+        </div>
+      )}
 
       {dialog === "cancel" && (
         <CancelAppointmentDialog booking={b} onClose={() => setDialog(null)} />

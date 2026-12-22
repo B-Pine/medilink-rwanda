@@ -505,6 +505,8 @@
     --ml-shadow-raised: 0 0 0 1px rgb(255 255 255 / 0.06), 0 16px 40px -12px rgb(0 0 0 / 0.7);
     --ml-shadow-float: 0 0 0 1px rgb(255 255 255 / 0.06), 0 16px 40px -12px rgb(0 0 0 / 0.7);
     --ml-shadow-lift: 0 8px 24px -12px rgb(0 0 0 / 0.6);
+    --ml-shadow-soft: 0 0 0 1px rgb(255 255 255 / 0.04);
+    --ml-shadow-hero: 0 0 0 1px rgb(255 255 255 / 0.06), 0 28px 56px -28px rgb(0 0 0 / 0.8);
     --ml-scrim: rgb(0 0 0 / 0.6);
     color-scheme: dark;
   }

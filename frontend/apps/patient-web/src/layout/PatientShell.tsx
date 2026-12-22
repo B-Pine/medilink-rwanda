@@ -606,7 +606,7 @@ function TabBar({ onMore, moreOpen }: { onMore: () => void; moreOpen: boolean })
       </span>
       <span
         className={cx(
-          "max-w-full truncate px-1 text-caption font-medium",
+          "max-w-full truncate text-caption font-medium",
           active ? "text-fg" : "text-fg-secondary",
         )}
       >

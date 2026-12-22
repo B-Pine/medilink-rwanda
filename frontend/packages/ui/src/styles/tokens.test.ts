@@ -213,6 +213,68 @@ describe("contrast of text tokens (F8), both themes", () => {
   });
 });
 
+/**
+ * Signed-in dashboard palette (docs/upgrade/18 §1): scoped to `data-surface="app"`, light and both
+ * dark blocks. The base `:root` values above stay as they are (staff and the public site).
+ */
+describe("dashboard palette (upgrade 18)", () => {
+  const appLight = {
+    ...light,
+    ...vars(block(/^:root:where\(\[data-surface="app"\]:not\(\[data-theme="dark"\]\)\)\s*\{/m)),
+  };
+  const appDarkExplicit = vars(block(/^:root\[data-surface="app"\]\[data-theme="dark"\]\s*\{/m));
+  const appDarkMedia = vars(
+    block(/:root\[data-surface="app"\]:not\(\[data-theme="light"\]\)\s*\{/),
+  );
+  const appDark = { ...dark, ...appDarkMedia };
+  const app = { light: appLight, dark: appDark } as const;
+
+  it("uses the values of the brief", () => {
+    expect(hex(appLight["--ml-bg-page"])).toBe("#f4f6f5");
+    expect(hex(appLight["--ml-action-primary"])).toBe("#0e6b4c");
+    expect(hex(appLight["--ml-attention-text"])).toBe("#9a5b06");
+    expect(hex(appDark["--ml-bg-page"])).toBe("#0c110f");
+    expect(hex(appDark["--ml-action-primary"])).toBe("#3dbe8b");
+    expect(hex(appDark["--ml-bg-raised"])).toBe("#1a231f");
+  });
+
+  it("system-dark and explicit-dark dashboard blocks are identical", () => {
+    expect(appDarkExplicit).toEqual(appDarkMedia);
+  });
+
+  it.each(Object.entries(app))("%s: text >= 4.5:1 on every background", (_name, t) => {
+    for (const text of ["--ml-text-primary", "--ml-text-secondary", "--ml-text-muted", "--ml-link"])
+      for (const bg of ["--ml-bg-page", "--ml-bg-surface", "--ml-bg-raised", "--ml-bg-subtle"])
+        expect(contrast(t[text]!, t[bg]!), `${text} on ${bg}`).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each(Object.entries(app))("%s: input borders and focus >= 3:1", (_name, t) => {
+    for (const bg of ["--ml-bg-surface", "--ml-bg-page"]) {
+      expect(contrast(t["--ml-border-input"]!, t[bg]!), `input on ${bg}`).toBeGreaterThanOrEqual(3);
+      expect(contrast(t["--ml-focus-ring"]!, t[bg]!), `focus on ${bg}`).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it.each(Object.entries(app))("%s: buttons, badges and tints >= 4.5:1", (_name, t) => {
+    const pairs: [string, string][] = [
+      ["--ml-action-primary-text", "--ml-action-primary"],
+      ["--ml-action-primary-text", "--ml-action-primary-hover"],
+      ["--ml-brand-subtle-text", "--ml-brand-subtle-bg"],
+      ["--ml-attention-text", "--ml-attention-bg"],
+      ["--ml-info-text", "--ml-info-bg"],
+      ["--ml-danger-text", "--ml-danger-bg"],
+      ["--ml-success-text", "--ml-success-bg"],
+      ["--ml-warning-text", "--ml-warning-bg"],
+      ["--ml-danger-solid-text", "--ml-danger-solid"],
+      ["--ml-danger-text", "--ml-bg-surface"],
+      ["--ml-attention-text", "--ml-bg-surface"],
+      ["--ml-text-muted", "--ml-brand-subtle-bg"],
+    ];
+    for (const [fg, bg] of pairs)
+      expect(contrast(t[fg]!, t[bg]!), `${fg} on ${bg}`).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
 describe("chart palettes (design 02 §6)", () => {
   it("six series colours in the validated order, per theme", () => {
     const series = (t: Record<string, string>) =>

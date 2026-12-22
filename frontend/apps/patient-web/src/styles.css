@@ -285,3 +285,464 @@
     stroke-dashoffset: 0;
   }
 }
+
+/* =================================================================================================
+ * Signed-in dashboard (docs/upgrade/18, 2026-12). Everything below is scoped to
+ * `:root[data-surface="app"]` (set by PatientShell) or to `dash-*` classes the dashboard alone
+ * uses, so the public site keeps its look. Calm, precise, warm: flat page, hairline cards, one
+ * floating shadow, weights 400–600, tabular figures, motion with a reason.
+ * ============================================================================================== */
+
+@theme inline {
+  --text-ticket: var(--ml-font-size-ticket, 4rem);
+  --text-ticket--line-height: 1;
+  --text-ticket--letter-spacing: -0.03em;
+  --text-overline: var(--ml-font-size-overline, 0.75rem);
+  --text-overline--line-height: var(--ml-line-height-overline, 1rem);
+  --text-overline--letter-spacing: 0.06em;
+  --shadow-float: var(--ml-shadow-float, var(--ml-shadow-raised));
+  --shadow-lift: var(--ml-shadow-lift, 0 8px 24px -12px rgb(14 26 20 / 0.16));
+  --radius-hero: var(--ml-radius-hero, 1.5rem);
+  --ease-enter: var(--ml-ease-enter, cubic-bezier(0.2, 0.8, 0.2, 1));
+  --ease-exit: var(--ml-ease-exit, cubic-bezier(0.4, 0, 1, 1));
+  --color-scrim: var(--ml-scrim, rgb(14 26 20 / 0.4));
+}
+
+/* Type: nothing bolder than 600; headings Figtree 600 with the scale's tracking. */
+:root[data-surface="app"] {
+  --font-weight-bold: 600;
+  --font-weight-extrabold: 600;
+  --font-weight-black: 600;
+}
+:root[data-surface="app"] :is(h1, h2, h3, h4) {
+  font-weight: 600;
+}
+:root[data-surface="app"] :focus-visible {
+  outline-width: 2px;
+  outline-offset: 2px;
+}
+.dash-display {
+  font-family: var(--ml-font-heading);
+  font-size: var(--ml-font-size-display);
+  line-height: var(--ml-line-height-display);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.dash-h1 {
+  font-family: var(--ml-font-heading);
+  font-size: var(--ml-font-size-h1);
+  line-height: var(--ml-line-height-h1);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+.dash-h2 {
+  font-family: var(--ml-font-heading);
+  font-size: var(--ml-font-size-h2);
+  line-height: var(--ml-line-height-h2);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.dash-overline {
+  font-size: var(--ml-font-size-overline, 0.75rem);
+  line-height: var(--ml-line-height-overline, 1rem);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.dash-ticket-number {
+  font-family: var(--ml-font-heading);
+  font-size: var(--ml-font-size-ticket, 4rem);
+  line-height: 1;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- Press and lift ---------------------------------------------------------------------------- */
+.dash-press {
+  transition:
+    transform var(--ml-dur-press, 120ms) ease-out,
+    background-color var(--ml-dur-press, 120ms) ease-out,
+    border-color var(--ml-dur-press, 120ms) ease-out,
+    color var(--ml-dur-press, 120ms) ease-out,
+    box-shadow var(--ml-dur-card, 240ms) var(--ml-ease-enter, ease-out);
+}
+.dash-press:active:not(:disabled, [aria-disabled="true"]) {
+  transform: scale(0.98);
+}
+@media (hover: hover) {
+  .dash-lift:hover {
+    transform: translateY(-1px);
+    box-shadow: var(--ml-shadow-lift);
+  }
+  .dash-lift:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+}
+
+/* ---- Rows: the hover sits inset 4 px with a 12 px radius; the whole row is the target ---------- */
+.dash-row {
+  position: relative;
+  isolation: isolate;
+}
+.dash-row::before {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  z-index: -1;
+  border-radius: 0.75rem;
+  background: var(--color-subtle);
+  opacity: 0;
+  transition: opacity var(--ml-dur-press, 120ms) ease-out;
+}
+@media (hover: hover) {
+  .dash-row:hover::before {
+    opacity: 1;
+  }
+}
+.dash-row:active::before {
+  opacity: 1;
+}
+
+/* ---- Lists: on first load only, items rise 6 px with a 24 ms stagger (at most 8) -------------- */
+@keyframes dash-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.dash-stagger > * {
+  animation: dash-rise var(--ml-dur-card, 240ms) var(--ml-ease-enter, ease-out) both;
+}
+.dash-stagger > :nth-child(2) {
+  animation-delay: 24ms;
+}
+.dash-stagger > :nth-child(3) {
+  animation-delay: 48ms;
+}
+.dash-stagger > :nth-child(4) {
+  animation-delay: 72ms;
+}
+.dash-stagger > :nth-child(5) {
+  animation-delay: 96ms;
+}
+.dash-stagger > :nth-child(6) {
+  animation-delay: 120ms;
+}
+.dash-stagger > :nth-child(7) {
+  animation-delay: 144ms;
+}
+.dash-stagger > :nth-child(n + 8) {
+  animation-delay: 168ms;
+}
+
+/* ---- Numbers that change: the old value slides up and out, the new one in (8 px, 200 ms) ------ */
+.dash-num {
+  display: inline-grid;
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+  vertical-align: bottom;
+}
+.dash-num > * {
+  grid-area: 1 / 1;
+}
+@keyframes dash-num-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes dash-num-out {
+  to {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+.dash-num-in {
+  animation: dash-num-in 200ms var(--ml-ease-enter, ease-out) both;
+}
+.dash-num-out {
+  animation: dash-num-out 200ms var(--ml-ease-exit, ease-in) both;
+}
+
+/* ---- Skeletons: a gentle 1.2 s shimmer; static under reduced motion or data saver ------------- */
+@keyframes dash-shimmer {
+  from {
+    background-position: 150% 0;
+  }
+  to {
+    background-position: -50% 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-surface="app"]:not([data-data-saver="on"]) .animate-pulse {
+    animation: dash-shimmer 1.2s linear infinite;
+    background-image: linear-gradient(
+      90deg,
+      transparent 0%,
+      color-mix(in srgb, var(--color-surface) 60%, transparent) 50%,
+      transparent 100%
+    );
+    background-size: 200% 100%;
+    background-repeat: no-repeat;
+  }
+}
+
+/* ---- Ticket pass: two halves with notches cut by a radial-gradient mask (no images) ----------- */
+.dash-pass-top {
+  --notch: 0.75rem;
+  -webkit-mask:
+    radial-gradient(circle var(--notch) at 0 100%, #0000 98%, #000) left / 51% 100% no-repeat,
+    radial-gradient(circle var(--notch) at 100% 100%, #0000 98%, #000) right / 51% 100% no-repeat;
+  mask:
+    radial-gradient(circle var(--notch) at 0 100%, #0000 98%, #000) left / 51% 100% no-repeat,
+    radial-gradient(circle var(--notch) at 100% 100%, #0000 98%, #000) right / 51% 100% no-repeat;
+}
+.dash-pass-bottom {
+  --notch: 0.75rem;
+  -webkit-mask:
+    radial-gradient(circle var(--notch) at 0 0, #0000 98%, #000) left / 51% 100% no-repeat,
+    radial-gradient(circle var(--notch) at 100% 0, #0000 98%, #000) right / 51% 100% no-repeat;
+  mask:
+    radial-gradient(circle var(--notch) at 0 0, #0000 98%, #000) left / 51% 100% no-repeat,
+    radial-gradient(circle var(--notch) at 100% 0, #0000 98%, #000) right / 51% 100% no-repeat;
+}
+.dash-perforation {
+  background-image: linear-gradient(90deg, var(--color-border) 50%, transparent 50%);
+  background-size: 10px 1px;
+  background-repeat: repeat-x;
+  height: 1px;
+}
+
+/* ---- Floating layers: menus, popovers (180 ms in, 120 ms out) --------------------------------- */
+@keyframes dash-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+}
+@keyframes dash-pop-out {
+  to {
+    opacity: 0;
+    transform: translateY(-2px) scale(0.98);
+  }
+}
+:root[data-surface="app"] [role="menu"] {
+  border-radius: 0.75rem;
+  box-shadow: var(--ml-shadow-float);
+  transform-origin: var(--radix-dropdown-menu-content-transform-origin, top right);
+}
+:root[data-surface="app"] [role="menu"][data-state="open"] {
+  animation: dash-pop-in var(--ml-dur-menu, 180ms) var(--ml-ease-enter, ease-out) both;
+}
+:root[data-surface="app"] [role="menu"][data-state="closed"] {
+  animation: dash-pop-out var(--ml-dur-exit, 120ms) var(--ml-ease-exit, ease-in) both;
+}
+:root[data-surface="app"] [role="menuitem"],
+:root[data-surface="app"] [role="menuitemradio"] {
+  border-radius: 0.5rem;
+  transition: background-color var(--ml-dur-press, 120ms) ease-out;
+}
+
+/* ---- Sheets and dialogs (AppSheet in @medilink/ui) --------------------------------------------- */
+@keyframes dash-sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes dash-sheet-down {
+  to {
+    transform: translateY(100%);
+  }
+}
+@keyframes dash-side-in {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+@keyframes dash-side-out {
+  to {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+@keyframes dash-dialog-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -48%) scale(0.98);
+  }
+}
+@keyframes dash-dialog-out {
+  to {
+    opacity: 0;
+    transform: translate(-50%, -49%) scale(0.98);
+  }
+}
+@keyframes dash-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes dash-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+.dash-scrim[data-state="open"] {
+  animation: dash-fade-in var(--ml-dur-card, 240ms) var(--ml-ease-enter, ease-out) both;
+}
+.dash-scrim[data-state="closed"] {
+  animation: dash-fade-out var(--ml-dur-exit, 120ms) var(--ml-ease-exit, ease-in) both;
+}
+.dash-sheet-bottom[data-state="open"] {
+  animation: dash-sheet-up var(--ml-dur-sheet, 320ms) var(--ml-ease-enter, ease-out) both;
+}
+.dash-sheet-bottom[data-state="closed"] {
+  animation: dash-sheet-down 200ms var(--ml-ease-exit, ease-in) both;
+}
+.dash-sheet-side[data-state="open"] {
+  animation: dash-side-in var(--ml-dur-card, 240ms) var(--ml-ease-enter, ease-out) both;
+}
+.dash-sheet-side[data-state="closed"] {
+  animation: dash-side-out 160ms var(--ml-ease-exit, ease-in) both;
+}
+.dash-dialog[data-state="open"] {
+  animation: dash-dialog-in var(--ml-dur-card, 240ms) var(--ml-ease-enter, ease-out) both;
+}
+.dash-dialog[data-state="closed"] {
+  animation: dash-dialog-out 160ms var(--ml-ease-exit, ease-in) both;
+}
+
+/* ---- Toasts: up from the bottom on phones, from the bottom-right on desktop ------------------- */
+@keyframes dash-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+@media (min-width: 48rem) {
+  @keyframes dash-toast-in {
+    from {
+      opacity: 0;
+      transform: translate(16px, 8px);
+    }
+  }
+}
+.dash-toast {
+  animation: dash-toast-in var(--ml-dur-card, 240ms) var(--ml-ease-enter, ease-out) both;
+}
+
+/* ---- Small things: the booked checkmark, the "just taken" chip, the "your turn" takeover ------- */
+.dash-check path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: dash-draw 400ms 120ms var(--ml-ease-enter, ease-out) forwards;
+}
+@keyframes dash-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes dash-shake {
+  25% {
+    transform: translateX(-2px);
+  }
+  75% {
+    transform: translateX(2px);
+  }
+}
+.dash-shake {
+  animation: dash-shake 200ms ease-in-out 1;
+}
+@keyframes dash-takeover-in {
+  from {
+    opacity: 0;
+    transform: scale(1.02);
+  }
+}
+.dash-takeover {
+  animation: dash-takeover-in var(--ml-dur-sheet, 320ms) var(--ml-ease-enter, ease-out) both;
+}
+
+/* ---- Segmented control: the selected pill slides (transform, not a jump) ---------------------- */
+.dash-seg-pill {
+  transition:
+    transform var(--ml-dur-card, 240ms) var(--ml-ease-enter, ease-out),
+    width var(--ml-dur-card, 240ms) var(--ml-ease-enter, ease-out);
+}
+
+/* ---- Top bar: transparent over the page until it scrolls -------------------------------------- */
+.dash-topbar {
+  transition:
+    background-color var(--ml-dur-menu, 180ms) ease-out,
+    border-color var(--ml-dur-menu, 180ms) ease-out;
+}
+.dash-topbar[data-scrolled="false"] {
+  background-color: transparent;
+  border-bottom-color: transparent;
+}
+
+/* ---- Horizontal tile scroller (phones): snap points and a peek of the next tile --------------- */
+.dash-scroller {
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+.dash-scroller::-webkit-scrollbar {
+  display: none;
+}
+.dash-scroller > * {
+  scroll-snap-align: start;
+}
+
+/* ---- Sticky month headers in the appointments list --------------------------------------------- */
+.dash-sticky-month {
+  position: sticky;
+  top: 4rem;
+  z-index: 1;
+}
+@media (max-width: 47.99rem) {
+  .dash-sticky-month {
+    top: 3.5rem;
+  }
+}
+
+/* ---- Page changes: a 180 ms crossfade; an appointment's date block morphs into the detail ------ */
+:root[data-surface="app"]::view-transition-old(root) {
+  animation: dash-fade-out 180ms var(--ml-ease-exit, ease-in) both;
+}
+:root[data-surface="app"]::view-transition-new(root) {
+  animation: dash-fade-in 180ms var(--ml-ease-enter, ease-out) both;
+}
+:root[data-surface="app"]::view-transition-group(appt-date) {
+  animation-duration: var(--ml-dur-card, 240ms);
+  animation-timing-function: var(--ml-ease-enter, ease-out);
+}
+
+/* ---- Reduced motion and data saver: opacity only, at most 120 ms; no stagger, no shimmer ------- */
+@media (prefers-reduced-motion: reduce) {
+  .dash-stagger > *,
+  .dash-num-in,
+  .dash-num-out,
+  .dash-shake,
+  .dash-check path {
+    animation: none !important;
+    stroke-dashoffset: 0;
+  }
+  :root[data-surface="app"]::view-transition-group(*),
+  :root[data-surface="app"]::view-transition-old(*),
+  :root[data-surface="app"]::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+:root[data-surface="app"][data-data-saver="on"] *,
+:root[data-surface="app"][data-data-saver="on"] *::before,
+:root[data-surface="app"][data-data-saver="on"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-delay: 0ms !important;
+  transition-duration: 0.01ms !important;
+}
+:root[data-surface="app"][data-data-saver="on"] .dash-check path {
+  stroke-dashoffset: 0;
+}

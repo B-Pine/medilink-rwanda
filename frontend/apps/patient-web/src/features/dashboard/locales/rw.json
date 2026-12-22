@@ -275,7 +275,15 @@
     "changeUntil": "Ushobora guhindura cyangwa guhagarika kugeza {{time}}.",
     "changeClosed": "Guhagarika ubu bibarwa nko guhagarika bitinze.",
     "directions": "Inzira ijyayo",
-    "closedReason": "Impinduka zafunzwe ku wa {{time}}. Hamagara ikigo kugira ngo uhindure uru ruzinduko."
+    "closedReason": "Impinduka zafunzwe ku wa {{time}}. Hamagara ikigo kugira ngo uhindure uru ruzinduko.",
+    "whose": "Gahunda za nde",
+    "everyone": "Bose",
+    "showMore": "Erekana ibindi",
+    "emptyBodies": {
+      "upcoming": "Shaka ikigo ufate isaha ikunogeye.",
+      "past": "Ingendo wagize zizagaragara hano.",
+      "cancelled": "Ingendo zahagaritswe zizagaragara hano."
+    }
   },
   "reschedule": {
     "title": "Hitamo isaha nshya",

@@ -338,11 +338,11 @@ export function FilterChips<T extends string>({
             aria-pressed={pressed}
             onClick={() => onChange(option.value)}
             className={cx(
-              "dash-press inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-full border px-3 text-body-sm font-medium",
+              "dash-press inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-full border-0 px-3 text-body-sm font-medium transition-colors duration-150",
               option.leading ? "pl-1" : undefined,
               pressed
-                ? "border-fg bg-fg text-page"
-                : "border-border bg-surface text-fg-secondary hover:border-fg-muted hover:text-fg",
+                ? "bg-fg text-page"
+                : "bg-surface text-fg-secondary shadow-soft hover:bg-subtle hover:text-fg",
             )}
           >
             {option.leading}

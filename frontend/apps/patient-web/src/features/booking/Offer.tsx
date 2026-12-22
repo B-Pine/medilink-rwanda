@@ -2,7 +2,7 @@ import { isApiError, type Booking, type RespondInput } from "@medilink/api-clien
 import { Alert, Button, Card, Dialog, SelectField, SwitchField, TextField } from "@medilink/ui";
 import { CalendarDots, Copy } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useApi } from "../../app/services";
@@ -191,7 +191,7 @@ const feedKey = ["booking", "calendar-feed"] as const;
  * Calendar subscription (contract S5 §6.1, B11): a private link for a calendar app, with the
  * family's bookings. The link is shown once; turning it off revokes it.
  */
-export function CalendarFeedCard() {
+export function CalendarFeedCard({ plain = false }: { plain?: boolean } = {}) {
   const { t, i18n } = useTranslation();
   const lang = i18n.resolvedLanguage ?? "rw";
   const api = useApi();
@@ -224,12 +224,21 @@ export function CalendarFeedCard() {
     }
   };
   return (
-    <Card as="section" aria-labelledby="calendar-feed" className="flex flex-col gap-3">
-      <h2 id="calendar-feed" className="m-0 flex items-center gap-2 text-h3">
-        <CalendarDots aria-hidden="true" weight="duotone" className="size-6 text-brand" />
+    <Wrapper plain={plain}>
+      <h2
+        id="calendar-feed"
+        className={
+          plain ? "m-0 text-body font-semibold text-fg" : "m-0 flex items-center gap-2 text-h3"
+        }
+      >
+        {!plain && (
+          <CalendarDots aria-hidden="true" weight="duotone" className="size-6 text-brand" />
+        )}
         {t("booking.feed.title")}
       </h2>
-      <p className="m-0 text-fg-secondary">{t("booking.feed.body")}</p>
+      <p className={plain ? "m-0 text-body-sm text-fg-secondary" : "m-0 text-fg-secondary"}>
+        {t("booking.feed.body")}
+      </p>
       <SwitchField
         label={t("booking.feed.toggle")}
         checked={active}
@@ -272,6 +281,22 @@ export function CalendarFeedCard() {
           {t("booking.feed.failed")}
         </Alert>
       )}
+    </Wrapper>
+  );
+}
+
+/** plain: one part of the dashboard's soft side panel (upgrade 18), no card of its own. */
+function Wrapper({ plain, children }: { plain: boolean; children: ReactNode }) {
+  return plain ? (
+    <section
+      aria-labelledby="calendar-feed"
+      className="flex flex-col gap-3 px-5 py-4 sm:px-6 sm:py-5"
+    >
+      {children}
+    </section>
+  ) : (
+    <Card as="section" aria-labelledby="calendar-feed" className="flex flex-col gap-3">
+      {children}
     </Card>
   );
 }

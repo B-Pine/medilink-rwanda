@@ -275,7 +275,15 @@
     "changeUntil": "Vous pouvez modifier ou annuler jusqu'au {{time}}.",
     "changeClosed": "Annuler maintenant compte comme tardif.",
     "directions": "Itinéraire",
-    "closedReason": "Modifications fermées depuis le {{time}}. Appelez l'établissement pour changer cette visite."
+    "closedReason": "Modifications fermées depuis le {{time}}. Appelez l'établissement pour changer cette visite.",
+    "whose": "Rendez-vous de qui",
+    "everyone": "Tout le monde",
+    "showMore": "Afficher plus",
+    "emptyBodies": {
+      "upcoming": "Trouvez un établissement et réservez une heure qui vous convient.",
+      "past": "Vos visites passées s'afficheront ici.",
+      "cancelled": "Les visites annulées s'afficheront ici."
+    }
   },
   "reschedule": {
     "title": "Choisir une nouvelle heure",

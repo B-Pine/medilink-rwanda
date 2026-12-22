@@ -275,7 +275,15 @@
     "changeUntil": "You can change or cancel until {{time}}.",
     "changeClosed": "Cancelling now counts as late.",
     "directions": "Get directions",
-    "closedReason": "Changes closed at {{time}}. Call the facility to change this visit."
+    "closedReason": "Changes closed at {{time}}. Call the facility to change this visit.",
+    "whose": "Whose appointments",
+    "everyone": "Everyone",
+    "showMore": "Show more",
+    "emptyBodies": {
+      "upcoming": "Find a facility and book a time that suits you.",
+      "past": "Visits you have had will show here.",
+      "cancelled": "Visits that were cancelled will show here."
+    }
   },
   "reschedule": {
     "title": "Choose a new time",

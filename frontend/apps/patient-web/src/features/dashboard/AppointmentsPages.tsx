@@ -14,7 +14,7 @@ import {
   Ticket,
   type Icon,
 } from "@phosphor-icons/react";
-import { Button, buttonClassName, cx, EmptyState, Skeleton } from "@medilink/ui";
+import { Button, buttonClassName, cx, Skeleton } from "@medilink/ui";
 import { formatDate, kigaliDate } from "@medilink/ui/i18n";
 import { useQuery } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
@@ -35,14 +35,26 @@ import {
   AppointmentBadge,
   DateBlock,
   ErrorBlock,
+  firstName,
   isCancelled,
   PageHeader,
   panelClass,
-  RowList,
-  RowsSkeleton,
-  SegmentedTabs,
   useFacilityProfile,
 } from "./kit";
+import {
+  Action,
+  EmptyState,
+  ErrorState,
+  FilterChips,
+  MEDIA,
+  Panel,
+  PersonAvatar,
+  Rows,
+  RowsSkeleton,
+  Segmented,
+  useMediaQuery,
+  useStaggerOnce,
+} from "./ui";
 
 export {
   AppointmentMenu,
@@ -84,17 +96,25 @@ function useByMonth(rows: Booking[]): MonthGroup[] {
   return groups;
 }
 
+/** Rows shown before "Show more" (a button, never an endless scroll). */
+const PAGE = 20;
+
 /**
- * My appointments (upgrade 12 §6, redesign 2026-11-02): Upcoming, Past and Cancelled with the
- * count beside them; the rows in one card, under a heading per month.
+ * My appointments (upgrade 18 §6.4): Upcoming, Past and Cancelled; whose, when the account cares
+ * for others; open rows under a sticky month line. From 1280 px the dates the clinic planned and
+ * the calendar link sit in one soft panel beside the list.
  */
 export function AppointmentsPage() {
   const { t } = useTranslation();
   const [tab, setTab] = useState<Tab>("upcoming");
+  const [who, setWho] = useState("");
+  const [limit, setLimit] = useState(PAGE);
+  const wide = useMediaQuery(MEDIA.xl);
   const upcoming = useUpcoming();
   const past = usePastBookings(tab !== "upcoming");
   const profiles = useProfiles();
-  const showWho = (profiles.data?.results.length ?? 0) > 1;
+  const people = profiles.data?.results ?? [];
+  const showWho = people.length > 1;
 
   const upcomingRows = (upcoming.data?.results ?? []).filter(
     (b) => !isCancelled(b) && b.status !== "superseded",
@@ -107,97 +127,147 @@ export function AppointmentsPage() {
     .filter((b) => isCancelled(b) && !seen.has(b.id) && seen.add(b.id))
     .sort((a, b) => b.starts_at.localeCompare(a.starts_at));
 
-  const rows = tab === "upcoming" ? upcomingRows : tab === "past" ? pastRows : cancelledRows;
-  const months = useByMonth(rows);
+  const all = tab === "upcoming" ? upcomingRows : tab === "past" ? pastRows : cancelledRows;
+  const rows = who ? all.filter((b) => b.patient_id === who) : all;
+  const months = useByMonth(rows.slice(0, limit));
   // Cancelled ones can be in either list, so that view waits for both
   const sources = tab === "upcoming" ? [upcoming] : tab === "past" ? [past] : [upcoming, past];
   const loading = sources.some((source) => source.isPending);
   const failed = sources.some((source) => source.isError);
+  const stagger = useStaggerOnce(!loading);
+  const changeTab = (next: Tab) => {
+    setTab(next);
+    setLimit(PAGE);
+  };
+
+  const side = (
+    <>
+      <ComingUpSection plain />
+      <CalendarFeedCard plain />
+    </>
+  );
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-6 lg:gap-8">
       <PageHeader
         title={t("dashboard.appointments.title")}
+        subtitle={t("dashboard.appointments.subtitle")}
         actions={
           <Link
             to={`${paths.findCare}?mode=booking`}
-            className={buttonClassName({ className: "shadow-card" })}
+            viewTransition
+            className={buttonClassName({ className: "dash-press" })}
           >
-            <CalendarPlus aria-hidden="true" weight="bold" className="size-4" />
-            {t("dashboard.appointments.book")}
+            <CalendarPlus aria-hidden="true" className="size-5" />
+            {t("dashboard.overview.actions.book")}
           </Link>
         }
       />
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <SegmentedTabs
-          label={t("dashboard.appointments.views")}
-          value={tab}
-          onChange={setTab}
-          options={[
-            {
-              value: "upcoming",
-              label: t("dashboard.appointments.tabs.upcoming"),
-              count: upcoming.data ? upcomingRows.length : undefined,
-            },
-            { value: "past", label: t("dashboard.appointments.tabs.past") },
-            { value: "cancelled", label: t("dashboard.appointments.tabs.cancelled") },
-          ]}
-        />
-        {!loading && !failed && (
-          <p className="m-0 text-body-sm text-fg-muted tabular-nums">
-            {t("dashboard.appointments.count", { count: rows.length })}
-          </p>
-        )}
-      </div>
-      <div aria-live="polite" className="flex flex-col gap-6">
-        {loading ? (
-          <RowsSkeleton rows={3} />
-        ) : failed ? (
-          <ErrorBlock
-            message={t("dashboard.appointments.failed")}
-            onRetry={() => {
-              void upcoming.refetch();
-              if (tab !== "upcoming") void past.refetch();
-            }}
-          />
-        ) : rows.length ? (
-          <div className={cx(panelClass, "flex flex-col divide-y divide-border overflow-hidden")}>
-            {months.map((month) => (
-              <section key={month.key} aria-labelledby={`month-${month.key}`}>
-                <div className="flex items-center justify-between gap-3 border-b border-border bg-subtle/60 px-4 py-2 sm:px-5">
-                  <h2
-                    id={`month-${month.key}`}
-                    className="m-0 text-caption font-semibold tracking-wide text-fg-secondary uppercase"
-                  >
-                    {month.label}
-                  </h2>
-                  <span aria-hidden="true" className="text-caption text-fg-muted tabular-nums">
-                    {month.rows.length}
-                  </span>
-                </div>
-                <RowList bare label={month.label}>
-                  {month.rows.map((b) => (
-                    <AppointmentRow key={b.id} booking={b} showWho={showWho} />
-                  ))}
-                </RowList>
-              </section>
-            ))}
+      <div className="grid items-start gap-8 xl:grid-cols-12 xl:gap-10">
+        <div className="flex min-w-0 flex-col gap-5 xl:col-span-8">
+          <div className="flex flex-col items-start gap-3">
+            <Segmented
+              label={t("dashboard.appointments.views")}
+              value={tab}
+              onChange={changeTab}
+              options={[
+                {
+                  value: "upcoming",
+                  label: t("dashboard.appointments.tabs.upcoming"),
+                  count: upcoming.data ? upcomingRows.length : undefined,
+                },
+                { value: "past", label: t("dashboard.appointments.tabs.past") },
+                { value: "cancelled", label: t("dashboard.appointments.tabs.cancelled") },
+              ]}
+            />
+            {showWho && (
+              <FilterChips
+                label={t("dashboard.appointments.whose")}
+                value={who}
+                onChange={(next) => {
+                  setWho(next);
+                  setLimit(PAGE);
+                }}
+                options={[
+                  { value: "", label: t("dashboard.appointments.everyone") },
+                  ...people.map((p) => ({
+                    value: p.patient_id,
+                    label: firstName(p.display_name),
+                    leading: <PersonAvatar name={p.display_name} src={p.avatar_url} size={24} />,
+                  })),
+                ]}
+              />
+            )}
           </div>
-        ) : (
-          <EmptyState
-            icon={CalendarBlank}
-            title={t(`dashboard.appointments.empty.${tab}`)}
-            action={
-              tab === "upcoming" ? (
-                <Link to={paths.findCare} className={buttonClassName({})}>
-                  {t("dashboard.findCare")}
-                </Link>
-              ) : undefined
-            }
-          />
-        )}
-        {tab === "upcoming" && <ComingUpSection />}
-        {tab === "upcoming" && <CalendarFeedCard />}
+          <div aria-live="polite" className="flex flex-col gap-6">
+            {loading ? (
+              <RowsSkeleton open rows={4} />
+            ) : failed ? (
+              <ErrorState
+                message={t("dashboard.appointments.failed")}
+                onRetry={() => {
+                  void upcoming.refetch();
+                  if (tab !== "upcoming") void past.refetch();
+                }}
+              />
+            ) : rows.length ? (
+              <div className={cx("flex flex-col gap-6", stagger)}>
+                {months.map((month) => (
+                  <section key={month.key} aria-labelledby={`month-${month.key}`}>
+                    {/* the month stays in view while its rows scroll under it */}
+                    <h2
+                      id={`month-${month.key}`}
+                      className="dash-sticky-month dash-overline m-0 -mx-3 flex items-center gap-2 bg-page px-3 py-2 text-fg-muted"
+                    >
+                      {month.label}
+                      <span aria-hidden="true" className="tabular-nums">
+                        · {month.rows.length}
+                      </span>
+                    </h2>
+                    <Rows open label={month.label}>
+                      {month.rows.map((b) => (
+                        <AppointmentRow key={b.id} booking={b} showWho={showWho} />
+                      ))}
+                    </Rows>
+                  </section>
+                ))}
+                {rows.length > limit && (
+                  <Action
+                    variant="secondary"
+                    className="self-center"
+                    onClick={() => setLimit((current) => current + PAGE)}
+                  >
+                    {t("dashboard.appointments.showMore")}
+                  </Action>
+                )}
+              </div>
+            ) : (
+              <EmptyState
+                icon={CalendarBlank}
+                headingLevel={2}
+                title={t(`dashboard.appointments.empty.${tab}`)}
+                body={t(`dashboard.appointments.emptyBodies.${tab}`)}
+                action={
+                  tab === "upcoming" ? (
+                    <Link
+                      to={`${paths.findCare}?mode=booking`}
+                      viewTransition
+                      className={buttonClassName({
+                        variant: "secondary",
+                        className: "dash-press",
+                      })}
+                    >
+                      {t("dashboard.overview.actions.book")}
+                    </Link>
+                  ) : undefined
+                }
+              />
+            )}
+          </div>
+          {/* narrower screens: the planned dates and the calendar link follow the upcoming list */}
+          {!wide && tab === "upcoming" && <Panel>{side}</Panel>}
+        </div>
+        {wide && <Panel className="xl:sticky xl:top-20 xl:col-span-4">{side}</Panel>}
       </div>
     </div>
   );

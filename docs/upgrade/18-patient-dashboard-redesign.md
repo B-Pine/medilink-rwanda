@@ -18,7 +18,7 @@ A rebuild of the **look, layout and interaction** of the signed-in patient app (
 4. Every string is an i18n key in rw, en and fr (`no-literal-jsx-text` also covers alt, aria-label, title, placeholder, label, hint, description).
 5. No raw hex colours in `.tsx`; colours come from tokens.
 6. No CDNs, third-party scripts or fonts, no `dangerouslySetInnerHTML`, no tokens in storage; the PWA never caches `/api/`.
-7. WCAG 2.2 AA: 44 px targets, visible focus, real buttons and links, labelled icon buttons; queue changes are `aria-live="polite"`, "it's your turn" is assertive; vitest-axe checks stay green.
+7. WCAG 2.2 AA: 44 px targets (a control drawn smaller, such as a segment, chip or small button, carries an invisible 44 × 44 px touch layer, `dash-target`), visible focus, real buttons and links, labelled icon buttons; queue changes are `aria-live="polite"`, "it's your turn" is assertive; vitest-axe checks stay green.
 8. No new runtime dependencies.
 9. Times in Africa/Kigali through the existing date helpers.
 10. Addresses unchanged; legacy addresses still redirect.
@@ -32,7 +32,7 @@ In `packages/ui/src/styles/tokens.css`, scoped to `data-surface="app"` (the base
 
 - Light and dark palettes, the type scale, radii and motion timings, with contrast assertions for every text and control pair in `tokens.test.ts`.
 - `--ml-shadow-soft` (side panels, tiles, unpressed chips) and `--ml-shadow-hero` (the page's one raised object); Tailwind `shadow-soft` and `shadow-hero` in `apps/patient-web/src/styles.css`. In dark mode they become a faint ring.
-- Dashboard-only CSS in `styles.css`: weight cap at 600, focus ring, press and lift, row hover, first-load stagger, number roll, shimmer, the ticket pass (notch masks, perforation, `dash-pass-row`, `dash-pass-raised`), sticky month headings, sheet and menu motion, view transitions, reduced-motion and data-saver fallbacks.
+- Dashboard-only CSS in `styles.css`: weight cap at 600, focus ring, press and lift, the 44 px touch layer, row hover, first-load stagger, number roll, shimmer, the ticket pass (notch masks, perforation, `dash-pass-row`, `dash-pass-raised`), sticky month headings, sheet and menu motion, view transitions, reduced-motion and data-saver fallbacks.
 
 ## 4. Components
 

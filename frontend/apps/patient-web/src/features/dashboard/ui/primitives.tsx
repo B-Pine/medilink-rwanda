@@ -22,7 +22,7 @@ import { Link } from "react-router";
 export type ActionSize = "sm" | "md" | "lg";
 
 const ACTION_SIZE: Record<ActionSize, string> = {
-  sm: "min-h-9 px-3.5 text-body-sm",
+  sm: "dash-target min-h-9 px-3.5 text-body-sm",
   md: "px-4",
   lg: "px-5",
 };

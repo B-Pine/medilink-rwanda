@@ -31,6 +31,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Releases 
   08:00"; booking with `?today=1` shows "Join today's queue" first; insurance in booking says
   when it is accepted, not only when it is not.
 - Fixed: the booking day strip no longer overlaps on phones.
+- Fixed: controls drawn smaller than 44 px (segments, person chips, small buttons, sidebar items,
+  toast buttons) take at least 44 × 44 px of touch; the Upcoming / Past / Cancelled views fit at
+  360 px in Kinyarwanda without scrolling; system dark mode gets the soft and hero shadows.
 
 ### Patient overview polish (2026-11-25)
 

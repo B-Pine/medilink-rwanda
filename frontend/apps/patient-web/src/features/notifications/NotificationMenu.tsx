@@ -99,7 +99,7 @@ export function NotificationMenu() {
               <button
                 type="button"
                 onClick={() => markAll.mutate(undefined)}
-                className="-mr-2 inline-flex min-h-9 cursor-pointer items-center gap-1 rounded-full px-3 text-body-sm font-medium text-link hover:bg-subtle"
+                className="dash-target -mr-2 inline-flex min-h-9 cursor-pointer items-center gap-1 rounded-full px-3 text-body-sm font-medium text-link hover:bg-subtle"
               >
                 <Checks aria-hidden="true" className="size-4" />
                 {t("dashboard.bell.markAll")}

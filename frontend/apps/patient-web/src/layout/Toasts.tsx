@@ -86,7 +86,7 @@ function ToastCard({ toast, dismiss }: { toast: ToastItem; dismiss: (id: number)
           <Link
             to={toast.action.to}
             onClick={onClose}
-            className="mt-1 inline-flex min-h-8 items-center self-start text-body-sm font-medium text-link"
+            className="dash-target mt-1 inline-flex min-h-8 items-center self-start text-body-sm font-medium text-link"
           >
             {toast.action.label}
           </Link>
@@ -96,7 +96,7 @@ function ToastCard({ toast, dismiss }: { toast: ToastItem; dismiss: (id: number)
         type="button"
         onClick={onClose}
         aria-label={t("dashboard.toast.close")}
-        className="-m-1 inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-fg-muted hover:bg-subtle hover:text-fg"
+        className="dash-target -m-1 inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-fg-muted hover:bg-subtle hover:text-fg"
       >
         <X aria-hidden="true" className="size-4" />
       </button>

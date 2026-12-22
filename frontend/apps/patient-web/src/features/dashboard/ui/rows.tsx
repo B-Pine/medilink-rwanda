@@ -296,7 +296,7 @@ export function Segmented<T extends string>({
               onClick={() => onChange(option.value)}
               onKeyDown={onKeyDown}
               className={cx(
-                "relative inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-[0.625rem] px-4 text-body-sm font-medium whitespace-nowrap",
+                "dash-target inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-[0.625rem] px-2.5 text-body-sm font-medium whitespace-nowrap sm:gap-2 sm:px-4",
                 "transition-colors duration-150",
                 pressed ? "text-fg" : "text-fg-secondary hover:text-fg",
                 // before the pill is measured (first paint, tests) the pressed button carries it
@@ -338,7 +338,7 @@ export function FilterChips<T extends string>({
             aria-pressed={pressed}
             onClick={() => onChange(option.value)}
             className={cx(
-              "dash-press inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-full border-0 px-3 text-body-sm font-medium transition-colors duration-150",
+              "dash-press dash-target inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-full border-0 px-3 text-body-sm font-medium transition-colors duration-150",
               option.leading ? "pl-1" : undefined,
               pressed
                 ? "bg-fg text-page"

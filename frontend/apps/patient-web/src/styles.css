@@ -372,6 +372,22 @@
 .dash-press:active:not(:disabled, [aria-disabled="true"]) {
   transform: scale(0.98);
 }
+
+/* ---- Touch targets ------------------------------------------------------------------------------ */
+/* A control drawn smaller than 44 px (pills, segments, small buttons) still takes at least
+   44 × 44 px of touch: an invisible layer centred on it (upgrade 18 §2, rule 7). */
+.dash-target {
+  position: relative;
+}
+.dash-target::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, 2.75rem);
+  height: max(100%, 2.75rem);
+  transform: translate(-50%, -50%);
+}
 @media (hover: hover) {
   .dash-lift:hover {
     transform: translateY(-1px);

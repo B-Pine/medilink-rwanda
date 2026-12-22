@@ -159,7 +159,7 @@ function SidebarLink({ item, collapsed }: { item: NavItem; collapsed: boolean })
         aria-current={active ? "page" : undefined}
         title={collapsed ? label : undefined}
         className={cx(
-          "relative flex min-h-10 items-center gap-3 rounded-xl text-body-sm font-medium no-underline",
+          "dash-target flex min-h-10 items-center gap-3 rounded-xl text-body-sm font-medium no-underline",
           "transition-colors duration-150",
           collapsed ? "justify-center px-0" : "px-3",
           active
@@ -187,7 +187,7 @@ function EmergencyLink({ collapsed = false }: { collapsed?: boolean }) {
       href={EMERGENCY_TEL}
       title={collapsed ? t("dashboard.nav.emergency") : undefined}
       className={cx(
-        "flex min-h-10 items-center gap-3 rounded-xl text-body-sm font-medium text-danger no-underline transition-colors duration-150 hover:bg-danger-bg",
+        "dash-target flex min-h-10 items-center gap-3 rounded-xl text-body-sm font-medium text-danger no-underline transition-colors duration-150 hover:bg-danger-bg",
         collapsed ? "justify-center px-0" : "px-3",
       )}
     >
@@ -422,7 +422,7 @@ function Sidebar({
               viewTransition
               title={collapsed ? me.full_name : undefined}
               className={cx(
-                "flex min-h-10 min-w-0 flex-1 items-center gap-2.5 rounded-lg text-fg no-underline",
+                "dash-target flex min-h-10 min-w-0 flex-1 items-center gap-2.5 rounded-lg text-fg no-underline",
                 collapsed && "justify-center",
               )}
             >
@@ -441,7 +441,7 @@ function Sidebar({
             aria-expanded={!collapsed}
             aria-label={collapsed ? t("dashboard.nav.expand") : t("dashboard.nav.collapse")}
             title={collapsed ? t("dashboard.nav.expand") : t("dashboard.nav.collapse")}
-            className="inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-lg text-fg-muted transition-colors duration-150 hover:bg-subtle hover:text-fg"
+            className="dash-target inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-lg text-fg-muted transition-colors duration-150 hover:bg-subtle hover:text-fg"
           >
             <SidebarSimple aria-hidden="true" className="size-5" />
           </button>
@@ -472,7 +472,7 @@ function SearchTrigger({ onOpen, wide }: { onOpen: () => void; wide: boolean }) 
       onClick={onOpen}
       aria-keyshortcuts="Control+K Meta+K"
       className={cx(
-        "inline-flex h-10 w-[17.5rem] cursor-pointer items-center gap-2.5 rounded-xl border border-border bg-surface px-3 text-left text-body-sm text-fg-muted",
+        "dash-target inline-flex h-10 w-[17.5rem] cursor-pointer items-center gap-2.5 rounded-xl border border-border bg-surface px-3 text-left text-body-sm text-fg-muted",
         "transition-[border-color,color] duration-150 hover:border-fg-muted hover:text-fg-secondary",
       )}
     >

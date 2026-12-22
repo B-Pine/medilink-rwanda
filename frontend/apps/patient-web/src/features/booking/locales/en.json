@@ -137,7 +137,8 @@
     "directions": "Facility and directions",
     "toVisits": "See my visits",
     "with": "with {{doctor}}",
-    "anyDoctor": "Any doctor"
+    "anyDoctor": "Any doctor",
+    "accepted": "{{insurer}} is accepted here."
   },
   "body": {
     "general": "General",

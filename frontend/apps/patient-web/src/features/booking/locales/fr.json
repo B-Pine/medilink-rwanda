@@ -137,7 +137,8 @@
     "directions": "Établissement et itinéraire",
     "toVisits": "Voir mes visites",
     "with": "avec {{doctor}}",
-    "anyDoctor": "N'importe quel médecin"
+    "anyDoctor": "N'importe quel médecin",
+    "accepted": "{{insurer}} est accepté ici."
   },
   "body": {
     "general": "Général",

@@ -159,6 +159,7 @@ export function TimeChips<S extends TimeChipSlot>({
   onSelect,
   headingLevel = 3,
   label,
+  detail,
 }: {
   slots: S[];
   selectedId: string | null;
@@ -168,6 +169,8 @@ export function TimeChips<S extends TimeChipSlot>({
   headingLevel?: 3 | 4;
   /** Names the chips for screen readers, e.g. "Free times". */
   label?: string;
+  /** A second, smaller line on a chip (the doctor when several share the day). */
+  detail?: (slot: S) => string | null | undefined;
 }) {
   const { t, i18n } = useTranslation();
   const lang = i18n.resolvedLanguage ?? "rw";
@@ -193,6 +196,7 @@ export function TimeChips<S extends TimeChipSlot>({
                   <TimeChip
                     key={slot.id}
                     text={formatTime(slot.starts_at, lang)}
+                    detail={detail?.(slot)}
                     selected={selected}
                     holding={holding}
                     taken={taken}
@@ -211,6 +215,7 @@ export function TimeChips<S extends TimeChipSlot>({
 
 function TimeChip({
   text,
+  detail,
   selected,
   holding,
   taken,
@@ -218,6 +223,7 @@ function TimeChip({
   onClick,
 }: {
   text: string;
+  detail?: string | null | undefined;
   selected: boolean;
   holding: boolean;
   taken: boolean;
@@ -258,7 +264,14 @@ function TimeChip({
       )}
     >
       {holding && <Spinner size="sm" />}
-      {text}
+      {detail ? (
+        <span className="flex min-w-0 flex-col items-center py-1 leading-tight">
+          {text}
+          <span className="max-w-28 truncate text-caption font-normal opacity-80">{detail}</span>
+        </span>
+      ) : (
+        text
+      )}
       {taken && <span className="sr-only">, {t("dashboard.times.taken")}</span>}
     </button>
   );

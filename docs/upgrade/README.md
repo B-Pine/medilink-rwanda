@@ -32,6 +32,7 @@ Sprints S0–S10 delivered most of the M1 scope, but three things came out of a 
 | 14 | [Public site: look audit](14-public-site-look.md) | Every public page audited (2026-11-04); same content, better look: facility cards with building drawings, page bands, type scale, motion |
 | 15 | [Patient mobile app](15-mobile-app.md) | The patient dashboard as a Flutter Android app (2026-11-05): look, screens, interaction, security, versions |
 | 17 | [Email and Sign in with Google](17-email-and-google-signin.md) | Branded emails in rw/en/fr through Gmail, and Google sign-in for patients (2026-11-06): setup steps for Gmail and Google Cloud |
+| 18 | [Patient dashboard redesign](18-patient-dashboard-redesign.md) | The signed-in patient app's look and interaction rebuilt (2026-12-22): tokens, component kit and review page, open less-boxy pages, sheets for changes; supersedes 12 §4 for surfaces |
 | — | [audit/](audit/) | Audit reports, one file per audit run |
 
 ## Order of work

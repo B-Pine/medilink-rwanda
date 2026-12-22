@@ -2,7 +2,6 @@ import {
   Bell,
   CalendarCheck,
   CaretDown,
-  CloudSlash,
   DotsThreeOutline,
   FileText,
   Files,
@@ -11,16 +10,18 @@ import {
   IdentificationCard,
   Lifebuoy,
   MagnifyingGlass,
+  Phone,
   Pill,
+  Receipt,
   ShieldCheck,
   SidebarSimple,
   SignOut,
   Ticket,
   UsersThree,
   type Icon,
-  Receipt,
 } from "@phosphor-icons/react";
 import {
+  AdaptiveSheet,
   CountBadge,
   cx,
   LanguageSwitcher,
@@ -35,15 +36,16 @@ import {
   MenuSeparator,
   MenuTrigger,
   NavGroup,
-  ProfileSwitcher,
   readPreference,
-  SidePanel,
   SkipLink,
-  ThemeSwitch,
+  THEME_PREFERENCES,
+  ThemeToggle,
+  useTheme,
   writePreference,
+  type ThemePreference,
 } from "@medilink/ui";
 import { SUPPORTED_LANGUAGES } from "@medilink/ui/i18n";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, NavLink, Outlet, useLocation, useNavigate, useParams } from "react-router";
 
@@ -51,9 +53,10 @@ import { FEATURE_HEADER_ITEMS } from "../app/features";
 import { paths } from "../app/paths";
 import { useLogout, usePatientMe } from "../auth/queries";
 import { GlobalSearch } from "../features/dashboard/GlobalSearch";
-import { AssistantLauncher } from "../features/public/AssistantLauncher";
-import { Avatar, ownAvatar } from "../features/dashboard/kit";
+import { ownAvatar } from "../features/dashboard/kit";
+import { MEDIA, OfflineBanner, PersonAvatar, useMediaQuery } from "../features/dashboard/ui";
 import { useUnreadCount } from "../features/notifications/api";
+import { AssistantLauncher } from "../features/public/AssistantLauncher";
 import {
   rememberProfile,
   useProfiles,
@@ -68,11 +71,11 @@ interface NavItem {
   key: string;
   icon: Icon;
   end?: boolean;
-  /** Other addresses that belong to this item (for the active state and the breadcrumb). */
+  /** Other addresses that belong to this item (for the active state). */
   also?: string[];
 }
 
-/** Sidebar (upgrade 12 §2A): the eight places of care, then the three account places. */
+/** Every place of the signed-in app (upgrade 12 §2A); upgrade 18 groups them Care / Health / Account. */
 const MAIN_NAV: NavItem[] = [
   { to: paths.overview, key: "overview", icon: House, end: true },
   {
@@ -102,7 +105,7 @@ const NAV_GROUPS = [
   { key: "account", keys: ["family", "notifications", "settings"] },
 ] as const;
 
-/** Phones (upgrade 12 §2C): four places in the tab bar, the rest under More. */
+/** Phones: four places in the tab bar, the rest under More. */
 const TAB_NAV: NavItem[] = [MAIN_NAV[0]!, MAIN_NAV[1]!, MAIN_NAV[2]!, MAIN_NAV[5]!];
 const MORE_NAV: NavItem[] = [
   MAIN_NAV[3]!,
@@ -120,19 +123,10 @@ const matches = (item: NavItem, pathname: string) =>
         (base) => pathname === base || pathname.startsWith(`${base}/`),
       );
 
-function useMedia(query: string): boolean {
-  return useSyncExternalStore(
-    (onChange) => {
-      const list = window.matchMedia?.(query);
-      list?.addEventListener?.("change", onChange);
-      return () => list?.removeEventListener?.("change", onChange);
-    },
-    () => window.matchMedia?.(query).matches ?? false,
-    () => false,
-  );
-}
-
 export { useOnline };
+
+/** SAMU, free, 24 hours: always one tap away, in red, with a phone icon (upgrade 18 §2 rule 12). */
+const EMERGENCY_TEL = "tel:912";
 
 function useSignOut() {
   const navigate = useNavigate();
@@ -146,7 +140,7 @@ function NavCount({ collapsed }: { collapsed: boolean }) {
   const unread = count.data?.unread ?? 0;
   if (!unread) return null;
   return (
-    <CountBadge count={unread} className={collapsed ? "absolute top-1 right-1.5" : "ml-auto"} />
+    <CountBadge count={unread} className={collapsed ? "absolute top-0.5 right-1" : "ml-auto"} />
   );
 }
 
@@ -161,36 +155,23 @@ function SidebarLink({ item, collapsed }: { item: NavItem; collapsed: boolean })
       <NavLink
         to={item.to}
         end={item.end}
+        viewTransition
         aria-current={active ? "page" : undefined}
         title={collapsed ? label : undefined}
-        // same item as the staff sidebar: emerald pill, accent bar on the edge, filled icon tile
         className={cx(
-          "group relative flex min-h-10 items-center gap-3 rounded-xl text-body-sm font-medium no-underline",
-          "transition-[background-color,color] duration-200 ease-out-quint",
-          collapsed ? "justify-center px-0" : "px-2.5",
+          "dash-target flex min-h-10 items-center gap-3 rounded-xl text-body-sm font-medium no-underline",
+          "transition-colors duration-150",
+          collapsed ? "justify-center px-0" : "px-3",
           active
-            ? "bg-brand-subtle font-semibold text-on-brand-subtle"
+            ? "bg-brand-subtle text-on-brand-subtle"
             : "text-fg-secondary hover:bg-subtle hover:text-fg",
         )}
       >
-        {active && (
-          <span
-            aria-hidden="true"
-            className="absolute inset-y-2 -left-3 w-1 rounded-r-full bg-primary"
-          />
-        )}
-        <span
-          className={cx(
-            "grid size-7 shrink-0 place-items-center rounded-lg transition-colors duration-200 ease-out-quint",
-            active ? "bg-primary text-on-primary shadow-card" : "text-fg-muted group-hover:text-fg",
-          )}
-        >
-          <ItemIcon
-            aria-hidden="true"
-            weight={active ? "fill" : "regular"}
-            className="size-[1.0625rem]"
-          />
-        </span>
+        <ItemIcon
+          aria-hidden="true"
+          weight={active ? "fill" : "regular"}
+          className="size-5 shrink-0"
+        />
         <span className={cx("truncate", collapsed && "sr-only")}>{label}</span>
         {item.key === "notifications" && <NavCount collapsed={collapsed} />}
       </NavLink>
@@ -198,14 +179,32 @@ function SidebarLink({ item, collapsed }: { item: NavItem; collapsed: boolean })
   );
 }
 
-/**
- * Account menu in the top bar (as in the staff app): avatar, name and a caret; inside, who is
- * signed in, the account places, the language and log out.
- */
+/** A quiet red line: Emergency · 912 (a phone link). */
+function EmergencyLink({ collapsed = false }: { collapsed?: boolean }) {
+  const { t } = useTranslation();
+  return (
+    <a
+      href={EMERGENCY_TEL}
+      title={collapsed ? t("dashboard.nav.emergency") : undefined}
+      className={cx(
+        "dash-target flex min-h-10 items-center gap-3 rounded-xl text-body-sm font-medium text-danger no-underline transition-colors duration-150 hover:bg-danger-bg",
+        collapsed ? "justify-center px-0" : "px-3",
+      )}
+    >
+      <Phone aria-hidden="true" weight="fill" className="size-5 shrink-0" />
+      <span className={cx("tabular-nums", collapsed && "sr-only")}>
+        {t("dashboard.nav.emergency")}
+      </span>
+    </a>
+  );
+}
+
+/** Account menu in the top bar: who is signed in, the account places, theme, language, log out. */
 function AccountMenu() {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const signOut = useSignOut();
+  const { theme, setTheme } = useTheme();
   const { data: me } = usePatientMe();
   if (!me) return null;
   const items: { to: string; label: string; icon: Icon }[] = [
@@ -217,19 +216,21 @@ function AccountMenu() {
   return (
     <Menu>
       {/* named by its content (WCAG 2.5.3): the visible name first, then "Account menu" */}
-      <MenuTrigger className="inline-flex min-h-target cursor-pointer items-center gap-2 rounded-xl px-2 text-fg transition-colors duration-150 hover:bg-subtle data-[state=open]:bg-subtle">
+      <MenuTrigger className="dash-press inline-flex min-h-target min-w-target cursor-pointer items-center justify-center gap-1 rounded-full px-1 text-fg transition-colors duration-150 hover:bg-subtle data-[state=open]:bg-subtle">
         <span aria-hidden="true" className="contents">
-          <Avatar name={me.full_name} src={ownAvatar(me)} size="sm" />
+          <PersonAvatar name={me.full_name} src={ownAvatar(me)} size={32} />
         </span>
-        {/* avatar only: the sidebar card already shows whose portal this is */}
         <span className="sr-only">{me.full_name}</span>
         <span className="sr-only">, {t("dashboard.nav.account")}</span>
-        <CaretDown aria-hidden="true" className="hidden size-4 text-fg-muted sm:block" />
+        <CaretDown aria-hidden="true" className="hidden size-4 text-fg-muted lg:block" />
       </MenuTrigger>
-      <MenuContent>
-        <div className="px-3 py-2">
-          <p className="m-0 font-semibold">{me.full_name}</p>
-          <p className="m-0 text-body-sm break-all text-fg-muted">{me.email}</p>
+      <MenuContent className="w-72">
+        <div className="flex items-center gap-3 px-3 py-2.5">
+          <PersonAvatar name={me.full_name} src={ownAvatar(me)} size={40} />
+          <div className="flex min-w-0 flex-col">
+            <p className="m-0 truncate font-medium">{me.full_name}</p>
+            <p className="m-0 truncate text-body-sm text-fg-muted">{me.email}</p>
+          </div>
         </div>
         <MenuSeparator />
         {items.map(({ to, label, icon: ItemIcon }) => (
@@ -238,6 +239,15 @@ function AccountMenu() {
             {label}
           </MenuItem>
         ))}
+        <MenuSeparator />
+        <MenuLabel>{t("theme.label", { ns: "ui" })}</MenuLabel>
+        <MenuRadioGroup value={theme} onValueChange={(value) => setTheme(value as ThemePreference)}>
+          {THEME_PREFERENCES.map((option) => (
+            <MenuRadioItem key={option} value={option}>
+              {t(`theme.${option}`, { ns: "ui" })}
+            </MenuRadioItem>
+          ))}
+        </MenuRadioGroup>
         <MenuSeparator />
         <MenuLabel>{t("dashboard.nav.language")}</MenuLabel>
         <MenuRadioGroup
@@ -260,32 +270,79 @@ function AccountMenu() {
   );
 }
 
-/** "Whose care" switcher (upgrade 12 §9): shown once the account cares for someone else too. */
-function HeaderProfileSwitcher() {
+/**
+ * "Whose care" (upgrade 12 §9): shown once the account cares for someone else too. The trigger
+ * names the person and the relationship, then "Switch profile" for screen readers.
+ */
+function ProfileSwitch({
+  block = false,
+  onSwitched,
+}: {
+  block?: boolean;
+  /** The More sheet closes itself once a profile is chosen. */
+  onSwitched?: () => void;
+}) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
   const { patientId } = useParams();
   const profiles = useProfiles();
-  const label = useRelationshipLabel();
+  const relationship = useRelationshipLabel();
   const list = profiles.data?.results ?? [];
   if (list.length < 2) return null;
+  const current =
+    list.find((p) => p.patient_id === patientId) ??
+    list.find((p) => p.relationship === "self") ??
+    list[0]!;
   const switchTo = (id: string) => {
     rememberProfile(id);
+    onSwitched?.();
     if (patientId) void navigate(location.pathname.replace(patientId, id));
     else void navigate(paths.profileOf(id));
   };
   return (
-    <ProfileSwitcher
-      label={t("profile.switch")}
-      currentId={patientId ?? null}
-      onSelect={switchTo}
-      profiles={list.map((p) => ({
-        id: p.patient_id,
-        name: p.display_name,
-        relationship: label(p.relationship),
-      }))}
-    />
+    <Menu>
+      <MenuTrigger
+        className={cx(
+          "dash-press inline-flex min-h-target max-w-full min-w-0 cursor-pointer items-center gap-2 rounded-full border border-border bg-surface py-1 pr-3 pl-1 text-left text-body-sm text-fg transition-colors duration-150 hover:border-fg-muted data-[state=open]:border-fg-muted",
+          block && "w-full",
+        )}
+      >
+        <PersonAvatar name={current.display_name} src={current.avatar_url} size={32} />
+        <span className="flex min-w-0 flex-1 flex-col leading-tight">
+          <span className="truncate font-medium">{current.display_name}</span>
+          <span className="truncate text-caption text-fg-muted">
+            {relationship(current.relationship)}
+          </span>
+        </span>
+        <span className="sr-only">, {t("profile.switch")}</span>
+        <CaretDown aria-hidden="true" className="size-4 shrink-0 text-fg-muted" />
+      </MenuTrigger>
+      <MenuContent align="end" className="w-72">
+        <MenuLabel>{t("profile.switch")}</MenuLabel>
+        {list.map((profile) => {
+          const selected = profile.patient_id === current.patient_id;
+          return (
+            <MenuItem
+              key={profile.patient_id}
+              className="min-h-12"
+              onSelect={() => switchTo(profile.patient_id)}
+              aria-current={selected || undefined}
+            >
+              <PersonAvatar name={profile.display_name} src={profile.avatar_url} size={32} />
+              <span className="flex min-w-0 flex-1 flex-col leading-tight">
+                <span className={cx("truncate", selected && "font-medium")}>
+                  {profile.display_name}
+                </span>
+                <span className="truncate text-caption text-fg-muted">
+                  {relationship(profile.relationship)}
+                </span>
+              </span>
+            </MenuItem>
+          );
+        })}
+      </MenuContent>
+    </Menu>
   );
 }
 
@@ -300,7 +357,7 @@ function Sidebar({
 }) {
   const { t } = useTranslation();
   const { pathname } = useLocation();
-  // Help sits at the foot, as in the staff app; the other places are in groups the person can hide
+  const { data: me } = usePatientMe();
   const help = ACCOUNT_NAV.filter((item) => item.key === "help");
   const byKey = (keys: readonly string[]) =>
     keys.map((key) => [...MAIN_NAV, ...ACCOUNT_NAV].find((item) => item.key === key)!);
@@ -309,31 +366,24 @@ function Sidebar({
     <aside
       aria-label={t("dashboard.nav.label")}
       className={cx(
-        "fixed inset-y-0 left-0 z-40 flex h-dvh flex-col gap-1 border-r border-border/70 bg-surface px-3 py-4",
-        "transition-[width,box-shadow] duration-200 ease-out-quint",
-        collapsed ? "w-[4.75rem]" : "w-[15.5rem]",
-        overlay && "shadow-raised",
+        "fixed inset-y-0 left-0 z-40 flex h-dvh flex-col border-r border-border bg-surface pb-3",
+        "transition-[width] duration-200 ease-[var(--ml-ease-enter)]",
+        collapsed ? "w-[4.5rem] px-3" : "w-64 px-4",
+        overlay && "shadow-[var(--ml-shadow-float)]",
       )}
     >
-      <div
-        className={cx(
-          "flex shrink-0 items-center pb-3",
-          collapsed ? "justify-center" : "justify-between px-1.5",
-        )}
-      >
+      <div className={cx("flex h-16 shrink-0 items-center", collapsed ? "justify-center" : "px-2")}>
         <Link
           to={paths.overview}
+          viewTransition
           className="inline-flex min-h-target items-center rounded-sm no-underline"
         >
           {collapsed ? <Logo variant="symbol" className="h-8" /> : <Logo className="h-8" />}
         </Link>
       </div>
 
-      {/* who is signed in is the account menu, and whose pages these are the profile switcher, both
-          in the top bar: no third copy of the name here (audit 2026-11-16) */}
-      {/* only the places scroll on short windows; help and collapse stay pinned */}
-      {/* full-bleed (-mx-3) so the active item's accent bar meets the sidebar edge unclipped */}
-      <div className="-mx-3 flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto px-3 py-1">
+      {/* only the places scroll on short windows; the foot stays pinned */}
+      <div className="-mx-1 flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto px-1 pb-2">
         <nav aria-label={t("dashboard.nav.main")}>
           {groups.map((group) => (
             <NavGroup
@@ -353,24 +403,47 @@ function Sidebar({
         </nav>
       </div>
 
-      <div className="flex shrink-0 flex-col gap-2 border-t border-border/70 pt-3">
+      <div className="flex shrink-0 flex-col gap-0.5 border-t border-border pt-3">
         <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
           {help.map((item) => (
             <SidebarLink key={item.key} item={item} collapsed={collapsed} />
           ))}
         </ul>
+        <EmergencyLink collapsed={collapsed} />
         <div
-          className={cx("flex items-center gap-2", collapsed ? "justify-center" : "justify-end")}
+          className={cx(
+            "mt-2 flex items-center gap-2",
+            collapsed ? "flex-col" : "rounded-xl border border-border p-1.5 pl-2",
+          )}
         >
+          {me && (
+            <Link
+              to={paths.profile}
+              viewTransition
+              title={collapsed ? me.full_name : undefined}
+              className={cx(
+                "dash-target flex min-h-10 min-w-0 flex-1 items-center gap-2.5 rounded-lg text-fg no-underline",
+                collapsed && "justify-center",
+              )}
+            >
+              <PersonAvatar name={me.full_name} src={ownAvatar(me)} size={32} />
+              <span className={cx("flex min-w-0 flex-col leading-tight", collapsed && "sr-only")}>
+                <span className="truncate text-body-sm font-medium">{me.full_name}</span>
+                <span className="truncate text-caption text-fg-muted">
+                  {t("dashboard.account.subtitle")}
+                </span>
+              </span>
+            </Link>
+          )}
           <button
             type="button"
             onClick={onToggle}
             aria-expanded={!collapsed}
             aria-label={collapsed ? t("dashboard.nav.expand") : t("dashboard.nav.collapse")}
             title={collapsed ? t("dashboard.nav.expand") : t("dashboard.nav.collapse")}
-            className="inline-flex min-h-9 min-w-9 cursor-pointer items-center justify-center rounded-xl text-fg-muted transition-colors duration-150 ease-out-quint hover:bg-subtle hover:text-fg"
+            className="dash-target inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-lg text-fg-muted transition-colors duration-150 hover:bg-subtle hover:text-fg"
           >
-            <SidebarSimple aria-hidden="true" className="size-[1.125rem]" />
+            <SidebarSimple aria-hidden="true" className="size-5" />
           </button>
         </div>
       </div>
@@ -378,45 +451,46 @@ function Sidebar({
   );
 }
 
-function SearchButton({ onOpen, wide }: { onOpen: () => void; wide: boolean }) {
+/** Looks like a field, opens the command palette (Ctrl K / ⌘K). */
+function SearchTrigger({ onOpen, wide }: { onOpen: () => void; wide: boolean }) {
   const { t } = useTranslation();
+  const mac = typeof navigator !== "undefined" && /Mac|iP(hone|ad|od)/.test(navigator.userAgent);
   if (!wide)
     return (
       <button
         type="button"
         onClick={onOpen}
         aria-label={t("dashboard.search.open")}
-        className="inline-flex min-h-target min-w-target cursor-pointer items-center justify-center rounded-full text-fg hover:bg-subtle"
+        className="dash-press inline-flex min-h-target min-w-target cursor-pointer items-center justify-center rounded-full text-fg-secondary transition-colors duration-150 hover:bg-subtle hover:text-fg"
       >
-        <MagnifyingGlass aria-hidden="true" className="size-6" />
+        <MagnifyingGlass aria-hidden="true" className="size-5" />
       </button>
     );
-  // the staff command-palette button: page-tinted field, centred in the bar
   return (
     <button
       type="button"
       onClick={onOpen}
       aria-keyshortcuts="Control+K Meta+K"
       className={cx(
-        "mx-auto inline-flex min-h-10 w-full max-w-md cursor-pointer items-center gap-2.5 rounded-xl",
-        "border border-border/70 bg-page px-3.5 text-left text-body-sm text-fg-muted",
-        "transition-[border-color,color,box-shadow] duration-200 ease-out-quint hover:border-fg-muted hover:text-fg hover:shadow-card",
+        "dash-target inline-flex h-10 w-[17.5rem] cursor-pointer items-center gap-2.5 rounded-xl border border-border bg-surface px-3 text-left text-body-sm text-fg-muted",
+        "transition-[border-color,color] duration-150 hover:border-fg-muted hover:text-fg-secondary",
       )}
     >
-      <MagnifyingGlass aria-hidden="true" className="size-[1.125rem] shrink-0" />
+      <MagnifyingGlass aria-hidden="true" className="size-4 shrink-0" />
       {/* the visible text names the button (WCAG 2.5.3) */}
       <span className="flex-1 truncate">{t("dashboard.search.placeholder")}</span>
       <kbd
         aria-hidden="true"
-        className="rounded-md border border-border/70 bg-surface px-1.5 py-0.5 font-sans text-caption font-semibold text-fg-muted shadow-card"
+        className="rounded-md border border-border bg-subtle px-1.5 py-px font-sans text-caption font-medium text-fg-muted"
       >
-        {t("dashboard.search.shortcut")}
+        {mac ? t("dashboard.search.shortcutMac") : t("dashboard.search.shortcut")}
       </kbd>
     </button>
   );
 }
 
-function MorePanel({
+/** Phones: the places that are not in the tab bar, the profile, language, theme and sign out. */
+function MoreSheet({
   open,
   onOpenChange,
 }: {
@@ -429,7 +503,7 @@ function MorePanel({
   const signOut = useSignOut();
   const close = () => onOpenChange(false);
   return (
-    <SidePanel
+    <AdaptiveSheet
       open={open}
       onOpenChange={onOpenChange}
       title={t("dashboard.nav.more")}
@@ -437,23 +511,25 @@ function MorePanel({
     >
       <div className="flex flex-col gap-5">
         {me && (
-          <Link
-            to={paths.profile}
-            onClick={close}
-            className="flex items-center gap-3 rounded-2xl border border-border p-3 text-fg no-underline hover:bg-subtle"
-          >
-            <Avatar name={me.full_name} src={ownAvatar(me)} size="lg" />
-            <span className="flex min-w-0 flex-col">
-              <span className="truncate font-semibold">{me.full_name}</span>
-              <span className="truncate text-body-sm text-fg-secondary">
-                {t("dashboard.account.viewProfile")}
+          <div className="flex flex-col gap-3 rounded-2xl border border-border p-3">
+            <Link
+              to={paths.profile}
+              onClick={close}
+              className="flex min-h-12 items-center gap-3 rounded-xl text-fg no-underline"
+            >
+              <PersonAvatar name={me.full_name} src={ownAvatar(me)} size={40} />
+              <span className="flex min-w-0 flex-col">
+                <span className="truncate font-medium">{me.full_name}</span>
+                <span className="truncate text-body-sm text-fg-secondary">
+                  {t("dashboard.account.viewProfile")}
+                </span>
               </span>
-            </span>
-          </Link>
+            </Link>
+            <ProfileSwitch block onSwitched={close} />
+          </div>
         )}
-        <HeaderProfileSwitcher />
         <nav aria-label={t("dashboard.nav.more")}>
-          <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
+          <ul className="m-0 flex list-none flex-col p-0">
             {MORE_NAV.map((item) => {
               const active = matches(item, pathname);
               const ItemIcon = item.icon;
@@ -464,14 +540,19 @@ function MorePanel({
                     onClick={close}
                     aria-current={active ? "page" : undefined}
                     className={cx(
-                      "flex min-h-target items-center gap-3 rounded-xl px-3 font-semibold no-underline",
-                      active ? "bg-brand-subtle text-on-brand-subtle" : "text-fg hover:bg-subtle",
+                      "flex min-h-12 items-center gap-3 rounded-xl px-3 no-underline",
+                      active
+                        ? "bg-brand-subtle font-medium text-on-brand-subtle"
+                        : "text-fg hover:bg-subtle",
                     )}
                   >
                     <ItemIcon
                       aria-hidden="true"
                       weight={active ? "fill" : "regular"}
-                      className={cx("size-6", active ? "text-brand" : "text-fg-secondary")}
+                      className={cx(
+                        "size-5",
+                        active ? "text-on-brand-subtle" : "text-fg-secondary",
+                      )}
                     />
                     <span className="flex-1">{t(`dashboard.nav.${item.key}`)}</span>
                     {item.key === "notifications" && <NavCount collapsed={false} />}
@@ -481,26 +562,32 @@ function MorePanel({
             })}
           </ul>
         </nav>
-        <div className="flex items-center justify-between gap-3 border-t border-border pt-4">
-          <span className="font-semibold">{t("dashboard.nav.language")}</span>
-          <LanguageSwitcher pill />
+        <div className="flex flex-col gap-4 border-t border-border pt-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span className="font-medium">{t("dashboard.nav.language")}</span>
+            <LanguageSwitcher pill />
+          </div>
+          <ThemeToggle />
         </div>
-        <button
-          type="button"
-          onClick={signOut}
-          className="flex min-h-target cursor-pointer items-center gap-3 rounded-xl px-3 font-semibold text-fg hover:bg-subtle"
-        >
-          <SignOut aria-hidden="true" className="size-6 text-fg-secondary" />
-          {t("common.logout")}
-        </button>
+        <div className="flex flex-col gap-1 border-t border-border pt-3">
+          <EmergencyLink />
+          <button
+            type="button"
+            onClick={signOut}
+            className="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl px-3 text-fg hover:bg-subtle"
+          >
+            <SignOut aria-hidden="true" className="size-5 text-fg-secondary" />
+            {t("common.logout")}
+          </button>
+        </div>
       </div>
-    </SidePanel>
+    </AdaptiveSheet>
   );
 }
 
 /**
- * Phone tab bar, rendered outside the sticky header (the header's backdrop blur would otherwise
- * pin a "fixed" bar to the header itself). The page keeps bottom padding so nothing hides under it.
+ * Phone tab bar, outside the top bar. Four places and More; the current one sits in a 56 × 32
+ * pill with a filled icon. The page keeps bottom padding so nothing hides under it.
  */
 function TabBar({ onMore, moreOpen }: { onMore: () => void; moreOpen: boolean }) {
   const { t } = useTranslation();
@@ -512,13 +599,16 @@ function TabBar({ onMore, moreOpen }: { onMore: () => void; moreOpen: boolean })
         aria-hidden="true"
         className={cx(
           "flex h-8 w-14 items-center justify-center rounded-full transition-colors duration-200",
-          active ? "bg-brand-subtle text-brand" : "text-fg-muted",
+          active ? "bg-brand-subtle text-on-brand-subtle" : "text-fg-secondary",
         )}
       >
         <ItemIcon weight={active ? "fill" : "regular"} className="size-6" />
       </span>
       <span
-        className={cx("text-caption", active ? "font-bold text-fg" : "font-semibold text-fg-muted")}
+        className={cx(
+          "max-w-full truncate text-caption font-medium",
+          active ? "text-fg" : "text-fg-secondary",
+        )}
       >
         {label}
       </span>
@@ -527,30 +617,31 @@ function TabBar({ onMore, moreOpen }: { onMore: () => void; moreOpen: boolean })
   return (
     <nav
       aria-label={t("dashboard.nav.main")}
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md"
+      className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)]"
     >
       <ul className="m-0 grid list-none grid-cols-5 p-0">
         {TAB_NAV.map((item) => {
           const active = matches(item, pathname);
           return (
-            <li key={item.key}>
+            <li key={item.key} className="min-w-0">
               <Link
                 to={item.to}
+                viewTransition
                 aria-current={active ? "page" : undefined}
-                className="flex min-h-16 flex-col items-center justify-center gap-0.5 no-underline"
+                className="dash-press flex h-16 flex-col items-center justify-center gap-1 no-underline"
               >
                 {tab(active, item.icon, t(`dashboard.nav.short.${item.key}`))}
               </Link>
             </li>
           );
         })}
-        <li>
+        <li className="min-w-0">
           <button
             type="button"
             onClick={onMore}
             aria-expanded={moreOpen}
             aria-haspopup="dialog"
-            className="flex min-h-16 w-full cursor-pointer flex-col items-center justify-center gap-0.5"
+            className="dash-press flex h-16 w-full cursor-pointer flex-col items-center justify-center gap-1"
           >
             {tab(inMore || moreOpen, DotsThreeOutline, t("dashboard.nav.more"))}
           </button>
@@ -559,9 +650,6 @@ function TabBar({ onMore, moreOpen }: { onMore: () => void; moreOpen: boolean })
     </nav>
   );
 }
-
-const MD = "(min-width: 48rem)";
-const LG = "(min-width: 64rem)";
 
 /**
  * Public discovery pages reused inside the shell link to their public addresses. Inside the
@@ -577,18 +665,18 @@ function inShellHref(href: string | null): string | null {
 }
 
 /**
- * Shell of every signed-in patient page (upgrade 12 §2): a fixed sidebar from laptop width (an
- * icon rail on tablets that opens over the page), a top bar with breadcrumb, search, theme, alerts
- * and the account menu (which holds the language), laid out like the staff app; on phones a compact header, a five-tab bar and a More drawer; an offline
- * banner (design 07 §4).
+ * Shell of every signed-in patient page (upgrade 12 §2, upgrade 18 §6.1): a 256 px sidebar from
+ * laptop width that folds to a 72 px rail (remembered; on tablets the rail opens over the page), a
+ * 64 px top bar that stays transparent until the page scrolls, and on phones a 56 px top bar, a
+ * five-tab bar and a More sheet. Emergency · 912 is one tap away on every size. Offline banner.
  */
 export function PatientShell() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const online = useOnline();
-  const md = useMedia(MD);
-  const lg = useMedia(LG);
+  const md = useMediaQuery(MEDIA.md);
+  const lg = useMediaQuery(MEDIA.lg);
   const [userCollapsed, setUserCollapsed] = useState(
     () => readPreference("sidebarCollapsed") === "1",
   );
@@ -596,24 +684,39 @@ export function PatientShell() {
   const [moreOpen, setMoreOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [assistantSlot, setAssistantSlot] = useState<HTMLElement | null>(null);
+  const [scrolled, setScrolled] = useState(false);
+  const sentinel = useRef<HTMLDivElement>(null);
   const collapsed = lg ? userCollapsed : !tabletOpen;
+  const overlay = md && !lg && tabletOpen;
 
-  // the signed-in app uses the calmer type scale (tokens.css, data-surface="app")
+  // the signed-in app's tokens (tokens.css, data-surface="app"); data saver calms the motion
   useEffect(() => {
     const root = document.documentElement;
     root.dataset.surface = "app";
+    const connection = (navigator as Navigator & { connection?: { saveData?: boolean } })
+      .connection;
+    if (connection?.saveData) root.dataset.dataSaver = "on";
     return () => {
       delete root.dataset.surface;
+      delete root.dataset.dataSaver;
     };
   }, []);
-  const overlay = md && !lg && tabletOpen;
 
-  // A new page closes the tablet overlay and the More drawer
+  // the top bar is transparent over the page until the page scrolls under it
+  useEffect(() => {
+    const el = sentinel.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(([entry]) => setScrolled(!entry?.isIntersecting));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  // A new page closes the tablet overlay. The More sheet closes from its own links and switcher
+  // instead: closing it on any path change raced late route transitions and shut it just opened.
   const [shownPath, setShownPath] = useState(pathname);
   if (shownPath !== pathname) {
     setShownPath(pathname);
     setTabletOpen(false);
-    setMoreOpen(false);
   }
 
   // Ctrl/Cmd+K anywhere, or "/" outside a field, opens search
@@ -647,7 +750,7 @@ export function PatientShell() {
   return (
     <InDashboardContext.Provider value={true}>
       <ToastProvider>
-        <div className="flex min-h-dvh flex-col bg-page text-body">
+        <div className="flex min-h-dvh flex-col bg-page text-body text-fg">
           <SkipLink />
           {md && <Sidebar collapsed={collapsed} overlay={overlay} onToggle={toggle} />}
           {overlay && (
@@ -656,55 +759,55 @@ export function PatientShell() {
               tabIndex={-1}
               aria-label={t("dashboard.nav.collapse")}
               onClick={() => setTabletOpen(false)}
-              className="fixed inset-0 z-30 cursor-default bg-fg/20 animate-fade"
+              className="dash-scrim fixed inset-0 z-30 cursor-default bg-[var(--ml-scrim)]"
+              data-state="open"
             />
           )}
 
           <div
             className={cx(
-              "flex min-h-dvh flex-1 flex-col transition-[padding] duration-200 ease-out",
-              md && (lg && !collapsed ? "pl-[15.5rem]" : "pl-[4.75rem]"),
+              "flex min-h-dvh flex-1 flex-col transition-[padding] duration-200 ease-[var(--ml-ease-enter)]",
+              md && (lg && !collapsed ? "pl-64" : "pl-[4.5rem]"),
             )}
           >
-            {/* the staff top bar: context left, search centred, theme · alerts | account right */}
-            <header className="sticky top-0 z-20 border-b border-border/70 bg-surface">
-              <div className="flex min-h-16 items-center gap-4 px-4 sm:px-6 lg:px-8">
-                {/* the page title is right below; a breadcrumb repeated it (audit 2026-11-16) */}
+            <div ref={sentinel} aria-hidden="true" className="h-px" />
+            <header
+              data-scrolled={scrolled}
+              className="dash-topbar sticky top-0 z-20 -mt-px border-b border-border bg-page"
+            >
+              <div className="flex h-14 items-center gap-2 px-4 sm:px-6 md:h-16 lg:px-8">
                 {!md && (
                   <Link
                     to={paths.overview}
+                    viewTransition
                     className="inline-flex min-h-target items-center rounded-sm no-underline"
                   >
-                    <Logo className="h-8" />
+                    <Logo className="h-7" />
                   </Link>
                 )}
-                {lg ? (
-                  <SearchButton onOpen={() => setSearchOpen(true)} wide />
-                ) : (
-                  <span className="ml-auto" />
-                )}
-                <div className="ml-auto flex shrink-0 items-center gap-1.5">
-                  {md && <HeaderProfileSwitcher />}
-                  {!lg && <SearchButton onOpen={() => setSearchOpen(true)} wide={false} />}
+                {lg && <SearchTrigger onOpen={() => setSearchOpen(true)} wide />}
+                <div className="ml-auto flex shrink-0 items-center gap-1">
+                  {md && <ProfileSwitch />}
+                  {!md && (
+                    <a
+                      href={EMERGENCY_TEL}
+                      aria-label={t("dashboard.nav.emergencyCall")}
+                      className="inline-flex min-h-target items-center gap-1 rounded-full px-2.5 text-body-sm font-medium tabular-nums text-danger no-underline hover:bg-danger-bg"
+                    >
+                      <Phone aria-hidden="true" weight="fill" className="size-5" />
+                      <span aria-hidden="true">912</span>
+                    </a>
+                  )}
+                  {!lg && <SearchTrigger onOpen={() => setSearchOpen(true)} wide={false} />}
                   {/* tablets and up: the assistant sits here instead of floating over the page */}
                   {md && <span ref={setAssistantSlot} className="contents" />}
-                  <ThemeSwitch tone="ghost" />
                   {FEATURE_HEADER_ITEMS().map((Item, index) => (
                     <Item key={index} />
                   ))}
-                  <span aria-hidden="true" className="mx-1.5 hidden h-7 w-px bg-border sm:block" />
                   <AccountMenu />
                 </div>
               </div>
-              {!online && (
-                <p
-                  role="status"
-                  className="m-0 flex items-center justify-center gap-2 bg-warning-bg px-4 py-2 text-body-sm font-semibold text-fg"
-                >
-                  <CloudSlash aria-hidden="true" className="size-5 shrink-0" />
-                  {t("shell.offline")}
-                </p>
-              )}
+              {!online && <OfflineBanner />}
             </header>
 
             <main
@@ -727,9 +830,11 @@ export function PatientShell() {
                 event.stopPropagation();
                 void navigate(to);
               }}
-              className="mx-auto flex w-full max-w-[80rem] flex-1 flex-col px-4 pt-6 pb-36 sm:px-6 md:pt-8 md:pb-16 lg:px-8"
+              className="flex w-full flex-1 flex-col px-4 pt-4 pb-28 outline-none sm:px-6 md:pt-6 md:pb-16 lg:px-8"
             >
-              <div key={pathname} className="flex flex-1 flex-col animate-enter">
+              {/* one page at a time (local state resets on a new address); the crossfade between
+                  pages comes from the links' view transitions */}
+              <div key={pathname} className="mx-auto flex w-full max-w-[75rem] flex-1 flex-col">
                 <Outlet />
               </div>
               {/* inside <main> so links from the answer open the in-shell pages */}
@@ -738,7 +843,7 @@ export function PatientShell() {
           </div>
 
           {!md && <TabBar onMore={() => setMoreOpen(true)} moreOpen={moreOpen} />}
-          {!md && <MorePanel open={moreOpen} onOpenChange={setMoreOpen} />}
+          {!md && <MoreSheet open={moreOpen} onOpenChange={setMoreOpen} />}
           {searchOpen && <GlobalSearch onClose={() => setSearchOpen(false)} />}
         </div>
       </ToastProvider>

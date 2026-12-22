@@ -263,14 +263,19 @@
   --ml-radius-card: 0.75rem; /* 12px */
 }
 
+/*
+ * Signed-in dashboard type scale (docs/upgrade/18 §2, 2026-12): display 30/38 (26/34 on phones),
+ * page title 24/32, section 18/26, card title 16/24, body 16/24, small 14/20, caption 13/18, and
+ * the ticket number 64 (56 on phones). Figtree for headings and big numbers, Inter for the rest.
+ */
 :root[data-density="patient"][data-surface="app"] {
-  --ml-font-size-display: 2rem; /* 32px */
-  --ml-line-height-display: 2.5rem; /* 40px */
-  --ml-font-size-h1: 1.625rem; /* 26px */
-  --ml-line-height-h1: 2.125rem; /* 34px */
-  --ml-font-size-h2: 1.25rem; /* 20px */
-  --ml-line-height-h2: 1.75rem; /* 28px */
-  --ml-font-size-h3: 1.0625rem; /* 17px */
+  --ml-font-size-display: 1.875rem; /* 30px */
+  --ml-line-height-display: 2.375rem; /* 38px */
+  --ml-font-size-h1: 1.5rem; /* 24px */
+  --ml-line-height-h1: 2rem; /* 32px */
+  --ml-font-size-h2: 1.125rem; /* 18px */
+  --ml-line-height-h2: 1.625rem; /* 26px */
+  --ml-font-size-h3: 1rem; /* 16px */
   --ml-line-height-h3: 1.5rem; /* 24px */
   --ml-font-size-body: 1rem; /* 16px */
   --ml-line-height-body: 1.5rem; /* 24px */
@@ -278,10 +283,125 @@
   --ml-line-height-body-sm: 1.25rem; /* 20px */
   --ml-font-size-caption: 0.8125rem; /* 13px */
   --ml-line-height-caption: 1.125rem; /* 18px */
+  --ml-font-size-overline: 0.75rem; /* 12px */
+  --ml-line-height-overline: 1rem; /* 16px */
+  --ml-font-size-ticket: 4rem; /* 64px */
   --ml-control-height: 2.75rem; /* 44px */
   --ml-control-height-primary: 3rem; /* 48px */
   --ml-target-min: 2.75rem; /* 44px */
   --ml-icon-size: 1.25rem; /* 20px */
+}
+
+@media (max-width: 47.99rem) {
+  :root[data-density="patient"][data-surface="app"] {
+    --ml-font-size-display: 1.625rem; /* 26px */
+    --ml-line-height-display: 2.125rem; /* 34px */
+    --ml-font-size-ticket: 3.5rem; /* 56px */
+  }
+}
+
+/*
+ * Signed-in dashboard palette (docs/upgrade/18 §1, 2026-12): calm neutrals with a green cast,
+ * one green for action / active / confirmed, amber for anything about time, red for destructive
+ * and emergency, blue-grey for neutral information. Same token names, so every utility follows.
+ * `:where` keeps the light block at the weight of `:root`; the dark blocks below outweigh the
+ * base dark blocks. Contrast is asserted in tokens.test.ts.
+ */
+:root:where([data-surface="app"]:not([data-theme="dark"])) {
+  --ml-bg-page: #f4f6f5;
+  --ml-bg-surface: #ffffff;
+  --ml-bg-raised: #ffffff;
+  --ml-bg-subtle: #edf1ef;
+  --ml-border-subtle: #e2e8e4;
+  --ml-border-input: #7e8c85;
+  --ml-text-primary: #0e1a14;
+  --ml-text-secondary: #4b5b53;
+  --ml-text-muted: #5e6d65;
+  --ml-brand: #0e6b4c;
+  --ml-action-primary: #0e6b4c;
+  --ml-action-primary-hover: #0a583e;
+  --ml-action-primary-text: #ffffff;
+  --ml-link: #0e6b4c;
+  --ml-focus-ring: #0e6b4c;
+  --ml-brand-subtle-bg: #e3f1ea;
+  --ml-brand-subtle-text: #0a5a3f;
+  --ml-attention-bg: #fdf1dc;
+  --ml-attention-text: #9a5b06;
+  --ml-info-bg: #e8eff8;
+  --ml-info-text: #355a8c;
+  --ml-danger-bg: #fdecea;
+  --ml-danger-text: #b42318;
+  --ml-danger-solid: #b42318;
+  --ml-danger-solid-text: #ffffff;
+  --ml-success-bg: #e3f1ea;
+  --ml-success-text: #0a5a3f;
+  /* amber means time: the shared "warning" tone reads as attention here */
+  --ml-warning-bg: #fdf1dc;
+  --ml-warning-text: #9a5b06;
+  --ml-shadow-card: 0 0 #0000;
+  --ml-shadow-raised: 0 0 0 1px rgb(14 26 20 / 0.06), 0 16px 40px -12px rgb(14 26 20 / 0.22);
+  --ml-shadow-float: 0 0 0 1px rgb(14 26 20 / 0.06), 0 16px 40px -12px rgb(14 26 20 / 0.22);
+  --ml-shadow-lift: 0 8px 24px -12px rgb(14 26 20 / 0.16);
+  /* open layouts (2026-12 review): a panel lifts off the page by tint and a whisper of shadow */
+  --ml-shadow-soft: 0 1px 2px rgb(14 26 20 / 0.04), 0 12px 32px -20px rgb(14 26 20 / 0.14);
+  --ml-shadow-hero: 0 1px 2px rgb(14 26 20 / 0.05), 0 28px 56px -28px rgb(14 26 20 / 0.28);
+  --ml-scrim: rgb(14 26 20 / 0.4);
+}
+
+/* Dashboard, both themes: radii, depth and motion (docs/upgrade/18 §3, §5). */
+:root[data-surface="app"] {
+  --ml-radius-sm: 0.5rem; /* 8: chips, small inputs */
+  --ml-radius-md: 0.75rem; /* 12: buttons, inputs, row hover */
+  --ml-radius-lg: 1rem; /* 16: cards */
+  --ml-radius-card: 1rem;
+  --ml-radius-hero: 1.5rem; /* 24: hero card, ticket pass, bottom sheets */
+  --ml-dur-press: 120ms;
+  --ml-dur-menu: 180ms;
+  --ml-dur-exit: 120ms;
+  --ml-dur-card: 240ms;
+  --ml-dur-sheet: 320ms;
+  --ml-ease-enter: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ml-ease-exit: cubic-bezier(0.4, 0, 1, 1);
+}
+
+:root[data-surface="app"][data-theme="dark"] {
+  --ml-bg-page: #0c110f;
+  --ml-bg-surface: #131a17;
+  --ml-bg-raised: #1a231f;
+  --ml-bg-subtle: #18201c;
+  --ml-border-subtle: #25302b;
+  --ml-border-input: #5e6e66;
+  --ml-text-primary: #e9efec;
+  --ml-text-secondary: #b3c0b9;
+  --ml-text-muted: #8e9c95;
+  --ml-brand: #3dbe8b;
+  --ml-action-primary: #3dbe8b;
+  --ml-action-primary-hover: #5acb9c;
+  --ml-action-primary-text: #06231a;
+  --ml-link: #3dbe8b;
+  --ml-focus-ring: #3dbe8b;
+  --ml-brand-subtle-bg: #143428;
+  --ml-brand-subtle-text: #7fdcb5;
+  --ml-attention-bg: #33260f;
+  --ml-attention-text: #f2b65a;
+  --ml-info-bg: #18243a;
+  --ml-info-text: #9db8e3;
+  --ml-danger-bg: #3a1714;
+  --ml-danger-text: #f2877b;
+  --ml-danger-solid: #c2392c;
+  --ml-danger-solid-text: #ffffff;
+  --ml-success-bg: #143428;
+  --ml-success-text: #7fdcb5;
+  --ml-warning-bg: #33260f;
+  --ml-warning-text: #f2b65a;
+  --ml-shadow-card: 0 0 #0000;
+  --ml-shadow-raised: 0 0 0 1px rgb(255 255 255 / 0.06), 0 16px 40px -12px rgb(0 0 0 / 0.7);
+  --ml-shadow-float: 0 0 0 1px rgb(255 255 255 / 0.06), 0 16px 40px -12px rgb(0 0 0 / 0.7);
+  --ml-shadow-lift: 0 8px 24px -12px rgb(0 0 0 / 0.6);
+  --ml-shadow-soft: 0 0 0 1px rgb(255 255 255 / 0.04);
+  --ml-shadow-hero: 0 0 0 1px rgb(255 255 255 / 0.06), 0 28px 56px -28px rgb(0 0 0 / 0.8);
+  --ml-scrim: rgb(0 0 0 / 0.6);
+  color-scheme: dark;
 }
 
 /* ---- Dark theme: system preference (unless the user picked light) ----
@@ -346,6 +466,48 @@
     --ml-violet-solid: #a78bfa;
     --ml-violet-solid-text: #0f172a;
     --ml-shadow-raised: 0 8px 24px rgb(0 0 0 / 0.5), 0 2px 6px rgb(0 0 0 / 0.4);
+    color-scheme: dark;
+  }
+
+  /* Signed-in dashboard, system dark: identical to the explicit dark block above it in the file
+     (`:root[data-surface="app"][data-theme="dark"]`; tokens.test.ts checks they match). */
+  :root[data-surface="app"]:not([data-theme="light"]) {
+    --ml-bg-page: #0c110f;
+    --ml-bg-surface: #131a17;
+    --ml-bg-raised: #1a231f;
+    --ml-bg-subtle: #18201c;
+    --ml-border-subtle: #25302b;
+    --ml-border-input: #5e6e66;
+    --ml-text-primary: #e9efec;
+    --ml-text-secondary: #b3c0b9;
+    --ml-text-muted: #8e9c95;
+    --ml-brand: #3dbe8b;
+    --ml-action-primary: #3dbe8b;
+    --ml-action-primary-hover: #5acb9c;
+    --ml-action-primary-text: #06231a;
+    --ml-link: #3dbe8b;
+    --ml-focus-ring: #3dbe8b;
+    --ml-brand-subtle-bg: #143428;
+    --ml-brand-subtle-text: #7fdcb5;
+    --ml-attention-bg: #33260f;
+    --ml-attention-text: #f2b65a;
+    --ml-info-bg: #18243a;
+    --ml-info-text: #9db8e3;
+    --ml-danger-bg: #3a1714;
+    --ml-danger-text: #f2877b;
+    --ml-danger-solid: #c2392c;
+    --ml-danger-solid-text: #ffffff;
+    --ml-success-bg: #143428;
+    --ml-success-text: #7fdcb5;
+    --ml-warning-bg: #33260f;
+    --ml-warning-text: #f2b65a;
+    --ml-shadow-card: 0 0 #0000;
+    --ml-shadow-raised: 0 0 0 1px rgb(255 255 255 / 0.06), 0 16px 40px -12px rgb(0 0 0 / 0.7);
+    --ml-shadow-float: 0 0 0 1px rgb(255 255 255 / 0.06), 0 16px 40px -12px rgb(0 0 0 / 0.7);
+    --ml-shadow-lift: 0 8px 24px -12px rgb(0 0 0 / 0.6);
+    --ml-shadow-soft: 0 0 0 1px rgb(255 255 255 / 0.04);
+    --ml-shadow-hero: 0 0 0 1px rgb(255 255 255 / 0.06), 0 28px 56px -28px rgb(0 0 0 / 0.8);
+    --ml-scrim: rgb(0 0 0 / 0.6);
     color-scheme: dark;
   }
 }

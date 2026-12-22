@@ -137,7 +137,8 @@
     "directions": "Ikigo n’inzira",
     "toVisits": "Reba gahunda zanjye",
     "with": "na {{doctor}}",
-    "anyDoctor": "Umuganga uwo ari we wese"
+    "anyDoctor": "Umuganga uwo ari we wese",
+    "accepted": "{{insurer}} yemewe hano."
   },
   "body": {
     "general": "Rusange",

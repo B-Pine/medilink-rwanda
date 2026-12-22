@@ -171,4 +171,30 @@ describe("upcoming visits (S5-F5)", () => {
     await user.click(screen.getByRole("button", { name: "Cancelled" }));
     expect(await screen.findByText("Cancelled", { selector: "span" })).toBeInTheDocument();
   });
+
+  it("moves a booking to a held time only once the server confirms it", async () => {
+    const { user, container } = await signIn("/dashboard/appointments");
+    await screen.findByRole("heading", { level: 1, name: "My appointments" });
+    await user.click(await screen.findByRole("link", { name: /Keza/ }));
+    await user.click(await screen.findByRole("button", { name: "Reschedule" }));
+    const sheet = await screen.findByRole("dialog", { name: "Choose a new time" });
+    // the week of days, then that day's free times (a later week when this one is full)
+    let times = await within(sheet)
+      .findByRole("group", { name: "Free times" })
+      .catch(() => null);
+    for (let week = 0; !times && week < 3; week += 1) {
+      await user.click(within(sheet).getByRole("button", { name: "Next week" }));
+      times = await within(sheet)
+        .findByRole("group", { name: "Free times" })
+        .catch(() => null);
+    }
+    expect(times).not.toBeNull();
+    const [first] = within(times!).getAllByRole("button");
+    await user.click(first!);
+    const review = await screen.findByRole("dialog", { name: "Review the new time" });
+    expect(within(review).getByText(/^We're holding this time for \d+:\d\d$/)).toBeInTheDocument();
+    expect(await axe(container)).toHaveNoViolations();
+    await user.click(within(review).getByRole("button", { name: "Confirm new time" }));
+    expect(await screen.findByText("Your appointment has been moved.")).toBeInTheDocument();
+  });
 });

@@ -9,6 +9,33 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Releases 
 
 <!-- Wave 1: each sprint writes ONLY under its own heading; consolidated into Added/Changed/Fixed at release. -->
 
+### Patient dashboard redesign (2026-12-22)
+
+- Changed: the signed-in patient app has a calmer, less boxy look
+  ([upgrade 18](../docs/upgrade/18-patient-dashboard-redesign.md)): open sections on the page
+  colour, one raised object and one soft side panel per page, soft tiles and pills. Data,
+  addresses and behaviour are unchanged.
+- Added: app tokens (light and dark, type scale, radii, motion, soft and hero shadows) scoped to
+  the signed-in app, with contrast tests; the public site is unchanged.
+- Added: the dashboard component kit (rows, segmented views, date blocks, status pills, ticket
+  pass, week strip, time chips, hold bar, timeline, empty and error states, copy button) and
+  `AdaptiveSheet` in `@medilink/ui`; a mock-only review page at `/dashboard/dev/states` that
+  production builds leave out.
+- Changed: shell (grouped sidebar that folds to a rail, transparent top bar, phone tab bar and
+  More sheet, Emergency 912 always one tap away), overview, appointments, appointment detail and
+  offer, queue and live tracker, booking flow, notifications bell and inbox.
+- Changed: reschedule and cancel open as sheets (side sheet or dialog on wide screens, bottom
+  sheet on phones); the safe choice has the focus; nothing changes on screen before the server
+  answers.
+- Changed: an offer that only changes the doctor shows the doctor change instead of "08:00 →
+  08:00"; booking with `?today=1` shows "Join today's queue" first; insurance in booking says
+  when it is accepted, not only when it is not.
+- Fixed: the booking day strip no longer overlaps on phones.
+- Fixed: controls drawn smaller than 44 px (segments, person chips, small buttons, sidebar items,
+  toast buttons) take at least 44 × 44 px of touch; the Upcoming / Past / Cancelled views fit at
+  360 px in Kinyarwanda without scrolling, and so does the Records tab label ("Amadosiye"); system
+  dark mode gets the soft and hero shadows.
+
 ### Patient overview polish (2026-11-25)
 
 - Changed: the overview's at-a-glance figures sit in one panel split by hairlines instead of four

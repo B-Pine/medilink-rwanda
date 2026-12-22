@@ -118,6 +118,11 @@ export interface MockContext {
   featureFlags: MockFeatureFlags;
   // ---- S2: an accepted invitation for a new account continues at MFA setup
   beginStaffMfaSetup: (email: string, facilityId: string) => void;
+  /**
+   * Patient dashboard review (2026-12): mock-only states that the seeds do not reach on their own
+   * (`called`, `remote`, `closed`, `empty`), from the dev cookie `ml_mock_scenario`. Empty in tests.
+   */
+  scenario: () => string[];
 }
 
 export interface MockApi {
@@ -313,6 +318,11 @@ export function createMockApi(options: MockHandlerOptions = {}): MockApi {
 
   const context: MockContext = {
     api: API,
+    scenario: () =>
+      (store.read<string>("scenario") ?? "")
+        .split(",")
+        .map((part) => part.trim())
+        .filter(Boolean),
     settle,
     languageFrom,
     message,

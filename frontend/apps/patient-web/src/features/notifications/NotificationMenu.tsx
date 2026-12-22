@@ -26,6 +26,7 @@ import {
   usePushResync,
   useUnreadCount,
 } from "./api";
+import { EventIcon } from "./eventIcon";
 
 const LATEST = { page_size: 5 } as const;
 
@@ -90,74 +91,89 @@ export function NotificationMenu() {
           )}
           <CountBadge count={unread} className="absolute top-1 right-1" />
         </MenuTrigger>
-        <MenuContent className="w-[22rem] p-0">
-          <div className="flex items-center justify-between gap-2 px-4 pt-3 pb-2">
-            <p className="m-0 font-heading text-body font-bold">{t("dashboard.bell.title")}</p>
+        {/* 380 px: the five latest, scannable by their icon; unread ones bold with a dot */}
+        <MenuContent className="w-[min(23.75rem,calc(100vw-1rem))] rounded-3xl p-0">
+          <div className="flex items-center justify-between gap-2 px-5 pt-4 pb-2">
+            <p className="m-0 text-body font-semibold text-fg">{t("dashboard.bell.title")}</p>
             {unread > 0 && (
               <button
                 type="button"
                 onClick={() => markAll.mutate(undefined)}
-                className="inline-flex cursor-pointer items-center gap-1 rounded-md px-2 py-1 text-body-sm font-semibold text-link hover:bg-subtle"
+                className="dash-target -mr-2 inline-flex min-h-9 cursor-pointer items-center gap-1 rounded-full px-3 text-body-sm font-medium text-link hover:bg-subtle"
               >
                 <Checks aria-hidden="true" className="size-4" />
                 {t("dashboard.bell.markAll")}
               </button>
             )}
           </div>
-          <MenuSeparator className="my-0" />
-          <div className="max-h-[22rem] overflow-y-auto p-1">
+          <div className="max-h-[26rem] overflow-y-auto px-2 pb-2">
             {latest.isPending ? (
               <div className="flex flex-col gap-2 p-3">
-                <Skeleton height="2.5rem" />
-                <Skeleton height="2.5rem" />
+                <Skeleton height="3rem" className="rounded-2xl" />
+                <Skeleton height="3rem" className="rounded-2xl" />
               </div>
             ) : items.length === 0 ? (
-              <p className="m-0 px-3 py-6 text-center text-body-sm text-fg-muted">
+              <p className="m-0 px-3 py-8 text-center text-body-sm text-fg-muted">
                 {latest.isError ? t("dashboard.bell.failed") : t("dashboard.bell.empty")}
               </p>
             ) : (
-              items.map((item) => (
-                <MenuItem
-                  key={item.id}
-                  onSelect={() => {
-                    if (!item.is_read) markRead.mutate(item.id);
-                    void navigate(safeActionPath(item.action_path) ?? paths.notification(item.id));
-                  }}
-                  className="items-start gap-3 py-2.5"
-                >
-                  <span
-                    aria-hidden="true"
-                    className={cx(
-                      "mt-2 size-2 shrink-0 rounded-full",
-                      item.is_read ? "bg-transparent" : "bg-brand",
-                    )}
-                  />
-                  <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+              items.map((item) => {
+                return (
+                  <MenuItem
+                    key={item.id}
+                    onSelect={() => {
+                      if (!item.is_read) markRead.mutate(item.id);
+                      void navigate(
+                        safeActionPath(item.action_path) ?? paths.notification(item.id),
+                      );
+                    }}
+                    className="items-start gap-3 rounded-2xl px-3 py-3"
+                  >
                     <span
+                      aria-hidden="true"
                       className={cx(
-                        "truncate text-body-sm",
-                        item.is_read ? "font-semibold" : "font-bold",
+                        "grid size-9 shrink-0 place-items-center rounded-full",
+                        item.is_read ? "bg-subtle text-fg-muted" : "bg-brand-subtle text-brand",
                       )}
                     >
-                      {item.title}
-                      {!item.is_read && (
-                        <span className="sr-only"> ({t("dashboard.bell.unread")})</span>
-                      )}
+                      <EventIcon eventType={item.event_type} className="size-[1.125rem]" />
                     </span>
-                    <span className="line-clamp-1 text-body-sm text-fg-secondary">{item.body}</span>
-                  </span>
-                  <span className="shrink-0 pt-0.5 text-caption tabular-nums text-fg-muted">
-                    {when(item.created_at, lang)}
-                  </span>
-                </MenuItem>
-              ))
+                    <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                      <span
+                        className={cx(
+                          "line-clamp-1 text-body-sm",
+                          item.is_read ? "font-medium text-fg-secondary" : "font-semibold text-fg",
+                        )}
+                      >
+                        {item.title}
+                        {!item.is_read && (
+                          <span className="sr-only"> ({t("dashboard.bell.unread")})</span>
+                        )}
+                      </span>
+                      <span className="line-clamp-2 text-body-sm text-fg-secondary">
+                        {item.body}
+                      </span>
+                      <span className="text-caption tabular-nums text-fg-muted">
+                        {when(item.created_at, lang)}
+                      </span>
+                    </span>
+                    <span
+                      aria-hidden="true"
+                      className={cx(
+                        "mt-1.5 size-2 shrink-0 rounded-full",
+                        item.is_read ? "bg-transparent" : "bg-brand",
+                      )}
+                    />
+                  </MenuItem>
+                );
+              })
             )}
           </div>
           <MenuSeparator className="my-0" />
-          <div className="p-1">
+          <div className="p-2">
             <MenuItem
               onSelect={() => void navigate(paths.notifications)}
-              className="justify-center font-semibold text-link"
+              className="justify-center rounded-2xl font-medium text-link"
             >
               {t("dashboard.bell.viewAll")}
             </MenuItem>

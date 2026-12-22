@@ -20,6 +20,7 @@ import type {
 import { NO_SHOW_REVERSAL_REASONS } from "../../features/booking";
 import { FACILITIES } from "../data";
 import { patientsStore } from "./patients";
+import { CHILD_PATIENT_ID } from "./patients-store";
 import type { FeatureMockFactory } from "../features";
 import { id, stableId, str } from "./s1-common";
 import { MEMBERSHIP_BY_EMAIL, SETUP_IDS } from "./setup";
@@ -590,6 +591,45 @@ export const bookingMocks: FeatureMockFactory = (context) => {
         ),
       );
     }
+    // Patient dashboard (redesign 2026-12): Mukamana's history at Remera (attended, missed,
+    // cancelled late) and an upcoming visit for Keza, a dependant, so every row state shows.
+    const remera = facility(FACILITIES.remera.slug)!;
+    const general = remera.services[0]!;
+    const at = (days: number, h: number, m = 0): MockSlot => {
+      const start = new Date(kigaliDay(days).getTime() + (h * 60 + m) * 60_000);
+      return {
+        id: id(),
+        slug: remera.slug,
+        service_id: general.id,
+        starts_at: start.toISOString(),
+        ends_at: new Date(start.getTime() + 30 * 60_000).toISOString(),
+        doctor: general.doctor,
+        membership_id: general.membership_id,
+        open_places: 0,
+        capacity: 1,
+        held: 0,
+        booked: 1,
+      };
+    };
+    const history: [number, number, number, BookingStatus, string][] = [
+      [-12, 9, 30, "checked_in", "headache"],
+      [-26, 10, 15, "late_cancelled", "cough"],
+      [-41, 14, 0, "no_show", "fever"],
+    ];
+    for (const [days, h, m, status, code] of history)
+      db.bookings.push(
+        makeBooking(at(days, h, m), MOCK_PATIENT_ID, "Mukamana Jeanne", status, [{ code }], null),
+      );
+    const keza = makeBooking(
+      at(6, 10, 0),
+      CHILD_PATIENT_ID,
+      "Keza Uwase",
+      "confirmed",
+      [{ code: "cough", duration_days: 2 }],
+      "mutuelle",
+    );
+    keza.account_patient = true;
+    db.bookings.push(keza);
   };
   seedBookings();
 
@@ -857,6 +897,17 @@ export const bookingMocks: FeatureMockFactory = (context) => {
   };
 
   const strip = ({ account_patient: _a, membership_id: _m, ...b }: MockBooking): Booking => b;
+  /** What the patient reads; mock-only review states (context.scenario) change it here. */
+  const shown = (b: MockBooking): Booking => {
+    const out = strip(b);
+    if (!context.scenario().includes("closed") || out.status !== "confirmed") return out;
+    return {
+      ...out,
+      can_change: false,
+      pending_change: null,
+      change_until: new Date(Date.now() - 3600_000).toISOString(),
+    };
+  };
   const replay = (request: Request) => {
     const key = request.headers.get("Idempotency-Key");
     const done = key ? db.bookings.find((b) => b.id === db.keys.get(key)) : undefined;
@@ -1117,11 +1168,13 @@ export const bookingMocks: FeatureMockFactory = (context) => {
         const ok = patientOnly(request);
         if ("error" in ok) return ok.error;
         const upcoming = new URL(request.url).searchParams.get("when") !== "past";
-        const mine = db.bookings.filter((b) => b.account_patient);
+        const mine = context.scenario().includes("empty")
+          ? []
+          : db.bookings.filter((b) => b.account_patient);
         const results = mine
           .filter((b) => (b.status === "confirmed") === upcoming)
           .sort((a, b) => a.starts_at.localeCompare(b.starts_at))
-          .map(strip);
+          .map(shown);
         return HttpResponse.json({ results: upcoming ? results : results.reverse() });
       }),
       http.post(`${api}/patient/bookings/`, async ({ request }) => {
@@ -1153,7 +1206,7 @@ export const bookingMocks: FeatureMockFactory = (context) => {
         if ("error" in ok) return ok.error;
         const b = db.bookings.find((x) => x.id === params.id && x.account_patient);
         return b
-          ? HttpResponse.json(strip(b))
+          ? HttpResponse.json(shown(b))
           : context.errorResponse(404, "not_found", "Not found.");
       }),
       http.get(`${api}/patient/bookings/:id/calendar.ics`, async ({ request, params }) => {

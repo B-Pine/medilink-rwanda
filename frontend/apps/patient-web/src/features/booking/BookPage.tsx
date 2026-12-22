@@ -11,21 +11,18 @@ import {
 import {
   ArrowLeft,
   Buildings,
-  CalendarCheck,
   CalendarPlus,
   Check,
   Clock,
   NavigationArrow,
   PersonSimpleWalk,
   Siren,
-  Timer,
 } from "@phosphor-icons/react";
 import {
   Alert,
   BODY_SYSTEM_ORDER,
   Button,
   buttonClassName,
-  Card,
   cx,
   EmptyState,
   LoadingState,
@@ -34,9 +31,9 @@ import {
   SymptomPicker as SharedSymptomPicker,
   TextareaField,
 } from "@medilink/ui";
-import { dateFormat, kigaliDate } from "@medilink/ui/i18n";
+import { kigaliDate } from "@medilink/ui/i18n";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 
@@ -45,61 +42,52 @@ import { useApi } from "../../app/services";
 import { PageHeading } from "../../components/PageHeading";
 import { EmergencyNotice } from "../../layout/EmergencyNotice";
 import { Avatar } from "../dashboard/kit";
+import {
+  Action,
+  CopyButton,
+  HoldBar,
+  KeyValue,
+  Panel,
+  TimeChips,
+  useSecondsLeft,
+  WeekStrip,
+} from "../dashboard/ui";
 import { useProfiles, useRelationshipLabel } from "../profile/ProfileLayout";
 import { trackerKey } from "../tracker/TrackerPage";
-import { day, isMorning, pick, time } from "./discovery";
+import { day, pick, time } from "./discovery";
 
 type Step = "who" | "what" | "when" | "reason" | "review";
 export const bookingsKey = ["booking", "mine"] as const;
 
-function useCountdown(until: string | null): number {
-  const [left, setLeft] = useState(() => (until ? Date.parse(until) - Date.now() : 0));
-  useEffect(() => {
-    if (!until) return;
-    const tick = () => setLeft(Date.parse(until) - Date.now());
-    tick();
-    const timer = window.setInterval(tick, 1000);
-    return () => window.clearInterval(timer);
-  }, [until]);
-  return Math.max(0, left);
-}
-
-/** "We're holding this time for 4:32" (design 07 §3.2). The live region speaks once a minute. */
-function HoldTimer({ hold, onExpired }: { hold: Hold; onExpired: () => void }) {
+/**
+ * "We're holding this time for 4:32" (design 07 §3.2): the kit's hold bar, from the server's
+ * `expires_at`. Screen readers hear the minutes once a minute, not every second.
+ */
+function BookingHold({ hold, onExpired }: { hold: Hold; onExpired: () => void }) {
   const { t } = useTranslation();
-  const left = useCountdown(hold.expires_at);
-  const minutes = Math.floor(left / 60_000);
-  const seconds = Math.floor((left % 60_000) / 1000);
-  const expired = left <= 0;
-  useEffect(() => {
-    if (expired) onExpired();
-  }, [expired, onExpired]);
+  const left = useSecondsLeft(hold.expires_at) ?? 0;
   return (
-    <p
-      className={cx(
-        "m-0 flex items-center gap-2 rounded-md px-3 py-2 font-semibold",
-        minutes < 1 ? "bg-warning-bg text-fg" : "bg-brand-subtle text-on-brand-subtle",
-      )}
-    >
-      <Timer aria-hidden="true" weight="bold" className="size-5 shrink-0" />
-      <span aria-hidden="true" className="tabular-nums">
-        {t("booking.flow.holding", { time: `${minutes}:${String(seconds).padStart(2, "0")}` })}
-      </span>
+    <div className="flex flex-col">
+      <HoldBar
+        expiresAt={hold.expires_at}
+        text={(time) => t("booking.flow.holding", { time })}
+        onExpire={onExpired}
+      />
       <span className="sr-only" role="status">
-        {t("booking.flow.holdingMinutes", { count: Math.max(minutes, 1) })}
+        {t("booking.flow.holdingMinutes", { count: Math.max(Math.floor(left / 60), 1) })}
       </span>
-    </p>
+    </div>
   );
 }
 
-/** Labelled stepper: done steps show a check, the current one is filled; words, not colour alone. */
+/**
+ * Where the person is: a thin bar per step with its name under it; done and current in brand,
+ * the current one also in bold and marked `aria-current`. Words, not colour alone.
+ */
 function Stepper({ steps, step }: { steps: Step[]; step: number }) {
   const { t } = useTranslation();
   return (
-    <ol
-      aria-label={t("booking.flow.steps.label")}
-      className="m-0 flex list-none items-center gap-1 overflow-x-auto p-0 [scrollbar-width:none]"
-    >
+    <ol aria-label={t("booking.flow.steps.label")} className="m-0 flex list-none gap-1.5 p-0">
       {steps.map((key, i) => {
         const n = i + 1;
         const state = n < step ? "done" : n === step ? "current" : "next";
@@ -107,33 +95,26 @@ function Stepper({ steps, step }: { steps: Step[]; step: number }) {
           <li
             key={key}
             aria-current={state === "current" ? "step" : undefined}
-            className="flex shrink-0 items-center gap-1"
+            className="flex min-w-0 flex-1 flex-col gap-1.5"
           >
-            {i > 0 && (
-              <span
-                aria-hidden="true"
-                className={cx("h-px w-4 sm:w-8", n <= step ? "bg-primary" : "bg-border")}
-              />
-            )}
+            <span
+              aria-hidden="true"
+              className={cx(
+                "h-1 rounded-full transition-colors duration-300",
+                state === "next" ? "bg-border" : "bg-primary",
+              )}
+            />
             <span
               className={cx(
-                "inline-flex items-center gap-2 rounded-full py-1 pr-3 pl-1 text-body-sm font-semibold whitespace-nowrap",
-                state === "current" ? "bg-brand-subtle text-on-brand-subtle" : "text-fg-muted",
-                state === "done" && "text-fg-secondary",
+                // phones: the bars alone ("Step 3 of 5" says where); the names from 640 px
+                "sr-only min-w-0 items-center gap-1 truncate text-caption sm:not-sr-only sm:flex",
+                state === "current" ? "font-semibold text-fg" : "text-fg-muted",
               )}
             >
-              <span
-                aria-hidden="true"
-                className={cx(
-                  "grid size-6 place-items-center rounded-full text-caption font-bold tabular-nums",
-                  state === "next"
-                    ? "border border-border bg-surface"
-                    : "bg-primary text-on-primary",
-                )}
-              >
-                {state === "done" ? <Check weight="bold" className="size-3.5" /> : n}
-              </span>
-              {t(`booking.flow.steps.${key}`)}
+              {state === "done" && (
+                <Check aria-hidden="true" weight="bold" className="size-3 shrink-0 text-brand" />
+              )}
+              <span className="truncate">{t(`booking.flow.steps.${key}`)}</span>
             </span>
           </li>
         );
@@ -161,31 +142,34 @@ function StepFrame({
     heading.current?.focus();
   }, [title]);
   return (
-    <section aria-labelledby="book-step" className="flex flex-col gap-5">
+    <section aria-labelledby="book-step" className="flex flex-col gap-6">
       <Stepper steps={steps} step={step} />
-      <div className="flex flex-col gap-5 rounded-2xl border border-border bg-surface p-5 sm:p-6">
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex flex-col gap-1">
-            <span className="text-caption font-semibold text-fg-muted">
-              {t("booking.flow.step", { step, total: steps.length })}
-            </span>
-            <h2 id="book-step" ref={heading} tabIndex={-1} className="m-0 text-h2 outline-none">
-              {title}
-            </h2>
-          </div>
-          {onBack && (
-            <Button
-              variant="ghost"
-
-              onClick={onBack}
-              iconStart={<ArrowLeft aria-hidden="true" className="size-4" />}
-            >
-              {t("common.back")}
-            </Button>
-          )}
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex min-w-0 flex-col gap-1">
+          <span className="dash-overline text-fg-muted">
+            {t("booking.flow.step", { step, total: steps.length })}
+          </span>
+          <h2
+            id="book-step"
+            ref={heading}
+            tabIndex={-1}
+            className="dash-h1 m-0 text-fg outline-none"
+          >
+            {title}
+          </h2>
         </div>
-        {children}
+        {onBack && (
+          <Button
+            variant="ghost"
+            onClick={onBack}
+            iconStart={<ArrowLeft aria-hidden="true" className="size-4" />}
+            className="-mr-2 shrink-0"
+          >
+            {t("common.back")}
+          </Button>
+        )}
       </div>
+      <div className="flex flex-col gap-6">{children}</div>
     </section>
   );
 }
@@ -201,14 +185,11 @@ function Summary({
   const { t } = useTranslation();
   const place = [facility.sector, facility.district].filter(Boolean).join(", ");
   return (
-    <aside
-      aria-labelledby="book-summary"
-      className="hidden self-start overflow-hidden rounded-2xl border border-border bg-surface lg:sticky lg:top-24 lg:block"
-    >
-      <div className="flex items-center gap-3 border-b border-border px-5 py-4">
+    <Panel className="hidden lg:sticky lg:top-[5.5rem] lg:col-span-4 lg:block">
+      <div className="flex items-center gap-3 px-5 py-5 sm:px-6">
         <span
           aria-hidden="true"
-          className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-subtle text-brand"
+          className="grid size-10 shrink-0 place-items-center rounded-2xl bg-brand-subtle text-brand"
         >
           <Buildings weight="duotone" className="size-5" />
         </span>
@@ -217,28 +198,31 @@ function Summary({
           {place && <span className="truncate text-caption text-fg-muted">{place}</span>}
         </span>
       </div>
-      <h2 id="book-summary" className="sr-only">
-        {t("booking.flow.summary")}
-      </h2>
-      <dl className="m-0 flex flex-col divide-y divide-border">
-        {rows.map(([label, value]) => (
-          <div key={label} className="flex flex-col gap-0.5 px-5 py-3">
-            <dt className="text-caption font-semibold text-fg-muted">{label}</dt>
-            <dd
-              className={cx(
-                "m-0 text-body-sm first-letter:uppercase",
-                value ? "font-semibold text-fg" : "text-fg-muted",
-              )}
-            >
-              {value ?? t("booking.flow.notChosen")}
-            </dd>
-          </div>
-        ))}
-      </dl>
-    </aside>
+      <section aria-labelledby="book-summary" className="px-5 py-5 sm:px-6">
+        <h2 id="book-summary" className="dash-overline m-0 mb-3 text-fg-muted">
+          {t("booking.flow.summary")}
+        </h2>
+        <dl className="m-0 flex flex-col gap-3">
+          {rows.map(([label, value]) => (
+            <div key={label} className="flex flex-col gap-0.5">
+              <dt className="text-caption text-fg-muted">{label}</dt>
+              <dd
+                className={cx(
+                  "m-0 text-body-sm first-letter:uppercase",
+                  value ? "font-medium text-fg" : "text-fg-muted",
+                )}
+              >
+                {value ?? t("booking.flow.notChosen")}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+    </Panel>
   );
 }
 
+/** One answer to the step's question: a soft tile, a ring and a filled check when chosen. */
 function ChoiceCard({
   selected,
   onClick,
@@ -254,11 +238,11 @@ function ChoiceCard({
       aria-pressed={selected}
       onClick={onClick}
       className={cx(
-        "flex min-h-16 w-full cursor-pointer items-center gap-4 rounded-xl border bg-surface p-4 text-left text-fg",
-        "transition-[border-color,background-color,box-shadow] duration-150 ease-out-quint",
+        "dash-press flex min-h-16 w-full cursor-pointer items-center gap-4 rounded-2xl p-4 text-left text-fg",
+        "transition-[background-color,box-shadow] duration-150 ease-out-quint",
         selected
-          ? "border-primary bg-brand-subtle shadow-[inset_0_0_0_1px_var(--color-primary)]"
-          : "border-border hover:border-border-input hover:bg-subtle/50",
+          ? "bg-brand-subtle shadow-[inset_0_0_0_2px_var(--color-primary)]"
+          : "bg-surface shadow-soft hover:bg-subtle/60",
       )}
     >
       {children}
@@ -284,6 +268,7 @@ function WhenStep({
   onJoinToday,
   joining,
   preferred = null,
+  today = false,
 }: {
   facility: PublicFacility;
   service: PublicService;
@@ -295,6 +280,8 @@ function WhenStep({
   joining: boolean;
   /** A time tapped on the doctor's page: its day opens, and one tap keeps it. */
   preferred?: { date: string; slotId: string } | null;
+  /** From "Join today's queue" (`?today=1`): joining today comes first, times after it. */
+  today?: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const lang = i18n.resolvedLanguage ?? "rw";
@@ -334,50 +321,51 @@ function WhenStep({
     },
   });
 
-  const groups = activeDay
-    ? [
-        { key: "morning", slots: activeDay.slots.filter((s) => isMorning(s.starts_at)) },
-        { key: "afternoon", slots: activeDay.slots.filter((s) => !isMorning(s.starts_at)) },
-      ].filter((g) => g.slots.length)
-    : [];
-
   const doctors = [...new Set((activeDay?.slots ?? []).map((s) => s.doctor).filter(Boolean))];
   // the time tapped on the doctor's page, if it is still free once the week has loaded
   const wanted = preferred
     ? days.flatMap((d) => d.slots).find((s) => s.id === preferred.slotId && s.open_places > 0)
     : undefined;
-  const chip = (slot: PublicSlot) => (
-    <li key={slot.id}>
-      <button
-        type="button"
-        onClick={() => hold.mutate(slot)}
-        disabled={hold.isPending}
-        className={cx(
-          "flex min-h-target min-w-24 cursor-pointer flex-col items-center justify-center rounded-md border bg-surface px-3 py-1.5 font-semibold tabular-nums text-fg hover:border-brand hover:bg-brand-subtle disabled:cursor-wait disabled:opacity-60",
-          slot.id === wanted?.id
-            ? "border-primary shadow-[0_0_0_1px_var(--color-primary)]"
-            : "border-border-input",
-        )}
-      >
-        {time(slot.starts_at, lang)}
-        {slot.doctor && doctors.length > 1 && (
-          <span className="max-w-28 truncate text-caption font-normal text-fg-muted">
-            {slot.doctor}
-          </span>
-        )}
-      </button>
-    </li>
+  // a time someone else took under the patient's finger: struck through until the week reloads
+  const takenIds = new Set<string>(
+    isApiError(hold.error) && hold.error.status === 409 && hold.variables
+      ? [hold.variables.id]
+      : [],
+  );
+
+  const joinToday = service.remote_join && (
+    <section
+      aria-labelledby="book-today"
+      className="flex flex-col gap-4 rounded-3xl bg-brand-subtle p-5 text-on-brand-subtle sm:flex-row sm:items-center sm:p-6"
+    >
+      <PersonSimpleWalk
+        aria-hidden="true"
+        weight="duotone"
+        className="size-10 shrink-0 text-brand"
+      />
+      <div className="flex flex-1 flex-col gap-1">
+        <h3 id="book-today" className="m-0 text-body font-semibold text-fg">
+          {t("booking.flow.joinTitle")}
+        </h3>
+        <p className="m-0 text-body-sm text-fg-secondary">{t("booking.flow.joinBody")}</p>
+      </div>
+      <Action variant="primary" pending={joining} onClick={onJoinToday} className="shrink-0">
+        {t("booking.facility.join")}
+      </Action>
+    </section>
   );
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-6">
       {doctor && (
-        <p className="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-brand-subtle px-4 py-3 text-on-brand-subtle">
-          <span className="font-semibold">{t("booking.flow.with", { doctor: doctor.name })}</span>
+        <p className="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 text-body-sm">
+          <span className="inline-flex items-center rounded-full bg-brand-subtle px-3 py-1 font-medium text-on-brand-subtle">
+            {t("booking.flow.with", { doctor: doctor.name })}
+          </span>
           <button
             type="button"
             onClick={onAnyDoctor}
-            className="cursor-pointer font-semibold text-link underline underline-offset-4"
+            className="min-h-target cursor-pointer font-medium text-link underline-offset-4 hover:underline"
           >
             {t("booking.flow.anyDoctor")}
           </button>
@@ -388,38 +376,25 @@ function WhenStep({
         !taken &&
         week.isSuccess &&
         (wanted ? (
-          <div className="flex flex-col gap-3 rounded-lg bg-brand-subtle px-4 py-3 text-on-brand-subtle sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-3 rounded-3xl bg-surface p-5 shadow-soft sm:flex-row sm:items-center sm:justify-between">
             <p className="m-0 flex flex-col">
-              <span className="text-body-sm">{t("booking.flow.pickedTitle")}</span>
-              <span className="font-heading text-h3 font-bold tabular-nums">
+              <span className="text-body-sm text-fg-secondary">
+                {t("booking.flow.pickedTitle")}
+              </span>
+              <span className="dash-h2 text-fg tabular-nums first-letter:uppercase">
                 {day(wanted.starts_at, lang)} · {time(wanted.starts_at, lang)}
               </span>
             </p>
-            <Button onClick={() => hold.mutate(wanted)} loading={hold.isPending}>
+            <Action variant="primary" onClick={() => hold.mutate(wanted)} pending={hold.isPending}>
               {t("booking.flow.pickedKeep")}
-            </Button>
+            </Action>
           </div>
         ) : (
           <Alert tone="warning" role="status" title={t("booking.flow.takenTitle")}>
             {t("booking.flow.takenNone")}
           </Alert>
         ))}
-      {service.remote_join && (
-        <Card className="flex flex-col gap-3 border-2 border-brand sm:flex-row sm:items-center">
-          <PersonSimpleWalk
-            aria-hidden="true"
-            weight="duotone"
-            className="size-10 shrink-0 text-brand"
-          />
-          <div className="flex flex-1 flex-col gap-1">
-            <h3 className="m-0 text-h3">{t("booking.flow.joinTitle")}</h3>
-            <p className="m-0 text-fg-secondary">{t("booking.flow.joinBody")}</p>
-          </div>
-          <Button onClick={onJoinToday} loading={joining}>
-            {t("booking.facility.join")}
-          </Button>
-        </Card>
-      )}
+      {today && joinToday}
       {taken && (
         <Alert tone="warning" role="alert" title={t("booking.flow.takenTitle")}>
           {taken.length > 0 ? (
@@ -440,74 +415,23 @@ function WhenStep({
           )}
         </Alert>
       )}
-      <div className="flex items-center gap-2">
-        <Button
-          variant="ghost"
-          size="md"
-          disabled={start === 0}
-          onClick={() => setStart(Math.max(0, start - 7))}
-          aria-label={t("booking.flow.earlier")}
-          iconStart={<ArrowLeft aria-hidden="true" className="size-icon" />}
+      {week.isPending ? (
+        <Skeleton height="5.5rem" className="rounded-2xl" />
+      ) : (
+        <WeekStrip
+          label={t("booking.flow.days")}
+          days={days.map((d) => ({ date: d.date, free: d.slots.length }))}
+          value={activeDay?.date ?? null}
+          onChange={setChosenDay}
+          onPrev={() => setStart(Math.max(0, start - 7))}
+          onNext={() => setStart(start + 7)}
+          prevDisabled={start === 0}
+          nextDisabled={start >= 21}
         />
-        <ul
-          aria-label={t("booking.flow.days")}
-          className="m-0 grid flex-1 list-none grid-cols-7 gap-1 p-0"
-        >
-          {week.isPending
-            ? Array.from({ length: 7 }, (_, i) => (
-                <li key={i}>
-                  <Skeleton height="4.5rem" className="rounded-md" />
-                </li>
-              ))
-            : days.map((d) => {
-                const active = d.date === activeDay?.date;
-                const empty = d.slots.length === 0;
-                return (
-                  <li key={d.date}>
-                    <button
-                      type="button"
-                      aria-pressed={active}
-                      disabled={empty}
-                      onClick={() => setChosenDay(d.date)}
-                      className={cx(
-                        "flex min-h-[4.5rem] w-full cursor-pointer flex-col items-center justify-center gap-0.5 rounded-md border text-center",
-                        active
-                          ? "border-brand bg-brand text-on-primary"
-                          : "border-border bg-surface text-fg hover:border-brand",
-                        empty && "cursor-not-allowed border-dashed opacity-50",
-                      )}
-                    >
-                      <span className="text-caption font-semibold uppercase">
-                        {dateFormat(lang, {
-                          weekday: "short",
-                          timeZone: "Africa/Kigali",
-                        }).format(new Date(`${d.date}T12:00:00+02:00`))}
-                      </span>
-                      <span className="font-heading text-h3 tabular-nums">
-                        {Number(d.date.slice(8))}
-                      </span>
-                      <span
-                        className={cx("text-caption", active ? "text-on-primary" : "text-fg-muted")}
-                      >
-                        {empty ? "–" : t("booking.flow.free", { count: d.slots.length })}
-                      </span>
-                    </button>
-                  </li>
-                );
-              })}
-        </ul>
-        <Button
-          variant="ghost"
-          size="md"
-          disabled={start >= 21}
-          onClick={() => setStart(start + 7)}
-          aria-label={t("booking.flow.later")}
-          iconStart={<ArrowLeft aria-hidden="true" className="size-icon rotate-180" />}
-        />
-      </div>
+      )}
       {activeDay && (
         <div className="flex flex-col gap-4">
-          <p className="m-0 font-semibold first-letter:uppercase">
+          <p className="m-0 text-body font-semibold first-letter:uppercase">
             {day(activeDay.date, lang)}
             {doctors.length === 1 && (
               <span className="font-normal text-fg-secondary">
@@ -516,20 +440,21 @@ function WhenStep({
               </span>
             )}
           </p>
-          {groups.length === 0 ? (
+          {activeDay.slots.length === 0 ? (
             <p className="m-0 text-fg-secondary">{t("booking.flow.noTimes")}</p>
           ) : (
-            groups.map((g) => (
-              <div key={g.key} className="flex flex-col gap-2">
-                <h3 className="m-0 text-body font-semibold text-fg-secondary">
-                  {t(`booking.flow.${g.key}`)}
-                </h3>
-                <ul className="m-0 flex list-none flex-wrap gap-2 p-0">{g.slots.map(chip)}</ul>
-              </div>
-            ))
+            <TimeChips
+              slots={activeDay.slots}
+              selectedId={wanted?.id ?? null}
+              holdingId={hold.isPending ? (hold.variables?.id ?? null) : null}
+              takenIds={takenIds}
+              onSelect={(slot) => hold.mutate(slot)}
+              detail={doctors.length > 1 ? (slot) => slot.doctor : undefined}
+            />
           )}
         </div>
       )}
+      {!today && joinToday}
     </div>
   );
 }
@@ -565,34 +490,48 @@ function SymptomPicker({
   );
 }
 
+/** Booked: the code to show at reception on a raised card, then what to do next. */
 function Success({ booking }: { booking: Booking }) {
   const { t, i18n } = useTranslation();
   const lang = i18n.resolvedLanguage ?? "rw";
   const api = useApi();
   return (
-    <div className="flex flex-col items-center gap-5 text-center">
-      <span className="inline-flex size-20 items-center justify-center rounded-full bg-brand-subtle text-brand">
-        <CalendarCheck aria-hidden="true" weight="duotone" className="size-11" />
+    <div className="flex flex-col items-center gap-6 text-center">
+      <span className="inline-flex size-16 items-center justify-center rounded-full bg-primary text-on-primary">
+        <Check aria-hidden="true" weight="bold" className="size-8" />
       </span>
-      <PageHeading title={t("booking.flow.doneTitle")}>{t("booking.flow.doneTitle")}</PageHeading>
-      <p className="m-0 max-w-[30rem] text-fg-secondary">
-        {t("booking.flow.doneBody", {
-          facility: booking.facility_name,
-          day: day(booking.starts_at, lang),
-          time: time(booking.starts_at, lang),
-        })}
-      </p>
-      <div className="flex flex-col items-center gap-1 rounded-lg border-2 border-dashed border-brand px-8 py-4">
-        <span className="text-body-sm font-semibold text-fg-muted">{t("booking.flow.code")}</span>
-        <span className="font-mono text-display font-bold tracking-[0.2em] tabular-nums">
+      <div className="flex flex-col items-center gap-2">
+        <PageHeading title={t("booking.flow.doneTitle")}>{t("booking.flow.doneTitle")}</PageHeading>
+        <p className="m-0 max-w-[30rem] text-fg-secondary">
+          {t("booking.flow.doneBody", {
+            facility: booking.facility_name,
+            day: day(booking.starts_at, lang),
+            time: time(booking.starts_at, lang),
+          })}
+        </p>
+      </div>
+      <div className="flex w-full max-w-[24rem] flex-col items-center gap-3 rounded-[1.75rem] bg-surface px-6 py-6 shadow-hero">
+        <span className="dash-overline text-fg-muted">{t("booking.flow.code")}</span>
+        <span className="font-mono text-[2rem] leading-none font-semibold tracking-[0.16em] text-fg tabular-nums">
           {booking.booking_code}
         </span>
+        <CopyButton value={booking.booking_code} label={t("dashboard.appointments.copyCode")} />
       </div>
-      <div className="flex w-full max-w-[30rem] flex-col gap-3">
+      <div className="flex w-full max-w-[24rem] flex-col gap-2">
+        <Link
+          to={paths.appointment(booking.id)}
+          className={buttonClassName({ size: "lg", fullWidth: true, className: "dash-press" })}
+        >
+          {t("dashboard.appointments.view")}
+        </Link>
         <a
           href={api.booking.icsUrl(booking.id)}
           download
-          className={buttonClassName({ variant: "secondary", size: "lg", fullWidth: true })}
+          className={buttonClassName({
+            variant: "secondary",
+            fullWidth: true,
+            className: "dash-press",
+          })}
         >
           <CalendarPlus aria-hidden="true" className="size-icon" />
           {t("booking.flow.addToCalendar")}
@@ -603,12 +542,6 @@ function Success({ booking }: { booking: Booking }) {
         >
           <NavigationArrow aria-hidden="true" className="size-icon" />
           {t("booking.flow.directions")}
-        </Link>
-        <Link
-          to={paths.appointment(booking.id)}
-          className={buttonClassName({ size: "lg", fullWidth: true })}
-        >
-          {t("dashboard.appointments.view")}
         </Link>
       </div>
     </div>
@@ -668,6 +601,7 @@ export function BookPage() {
   const [slot, setSlot] = useState<PublicSlot | null>(null);
   const [hold, setHold] = useState<Hold | null>(null);
   const [expired, setExpired] = useState(false);
+  const onExpired = useCallback(() => setExpired(true), []);
   const [chosen, setChosen] = useState<Set<string>>(new Set());
   const [reason, setReason] = useState("");
   const [insurance, setInsurance] = useState("");
@@ -784,12 +718,10 @@ export function BookPage() {
 
   return (
     // the steps, with what has been chosen beside them on wide screens
-    <div className="mx-auto grid w-full max-w-[64rem] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-      <div className="flex min-w-0 flex-col gap-6">
+    <div className="mx-auto grid w-full max-w-[72rem] items-start gap-8 lg:grid-cols-12 lg:gap-10">
+      <div className="flex min-w-0 flex-col gap-8 lg:col-span-8">
         {header}
-        {hold && step !== "when" && !expired && (
-          <HoldTimer hold={hold} onExpired={() => setExpired(true)} />
-        )}
+        {hold && step !== "when" && !expired && <BookingHold hold={hold} onExpired={onExpired} />}
         {expired && (
           <Alert tone="warning" role="alert" title={t("booking.flow.expiredTitle")}>
             <Button
@@ -872,6 +804,7 @@ export function BookPage() {
               }}
               joining={join.isPending}
               onJoinToday={() => join.mutate()}
+              today={params.get("today") === "1"}
               preferred={
                 params.get("slot") && params.get("date")
                   ? { date: params.get("date")!, slotId: params.get("slot")! }
@@ -946,8 +879,8 @@ export function BookPage() {
 
         {step === "review" && slot && service && (
           <StepFrame steps={steps} step={index} title={t("booking.flow.review")} onBack={back}>
-            <Card className="flex flex-col gap-0 divide-y divide-border p-0">
-              {[
+            <KeyValue
+              items={[
                 [t("booking.flow.forWho"), patient?.display_name ?? ""],
                 [t("booking.flow.where"), f.name],
                 [t("booking.flow.service"), pick(service.name_i18n, lang)],
@@ -956,13 +889,11 @@ export function BookPage() {
                   `${day(slot.starts_at, lang)} · ${time(slot.starts_at, lang)}`,
                 ],
                 ...(slot.doctor ? [[t("booking.flow.doctor"), slot.doctor]] : []),
-              ].map(([label, value]) => (
-                <div key={label} className="flex flex-wrap justify-between gap-2 px-5 py-3">
-                  <span className="text-fg-secondary">{label}</span>
-                  <span className="font-semibold first-letter:uppercase">{value}</span>
-                </div>
-              ))}
-            </Card>
+              ].map(([label, value]) => ({
+                label: label!,
+                value: <span className="first-letter:uppercase">{value}</span>,
+              }))}
+            />
             <SelectField
               label={t("booking.flow.insurance")}
               value={insurance}
@@ -977,10 +908,17 @@ export function BookPage() {
                   </option>
                 ))}
             </SelectField>
+            {/* U-01: accepted or not, never an amount; nothing chosen says nothing */}
             {card && accepted === false && (
               <Alert tone="warning">
                 {t("booking.flow.notAccepted", { insurer: card.insurer_display })}
               </Alert>
+            )}
+            {card && accepted === true && (
+              <p className="m-0 flex items-center gap-2 text-body-sm text-fg-secondary">
+                <Check aria-hidden="true" weight="bold" className="size-4 shrink-0 text-brand" />
+                {t("booking.flow.accepted", { insurer: card.insurer_display })}
+              </p>
             )}
             <p className="m-0 text-body-sm text-fg-secondary">{t("booking.flow.cancelRule")}</p>
             {book.isError && (
@@ -988,15 +926,16 @@ export function BookPage() {
                 {isApiError(book.error) ? book.error.message : null}
               </Alert>
             )}
-            <Button
+            <Action
+              variant="primary"
               size="lg"
-              fullWidth
-              loading={book.isPending}
+              block
+              pending={book.isPending}
               disabled={expired}
               onClick={() => book.mutate()}
             >
               {t("booking.flow.confirm")}
-            </Button>
+            </Action>
             <EmergencyNotice />
           </StepFrame>
         )}

@@ -37,7 +37,8 @@ const ICON_CLASS: Record<ToastTone, string> = {
   danger: "text-danger",
   info: "text-info",
 };
-const SHOW_MS = 6000;
+/** Four seconds, paused while hovered or focused (upgrade 18 §5). */
+const SHOW_MS = 4000;
 
 function ToastCard({ toast, dismiss }: { toast: ToastItem; dismiss: (id: number) => void }) {
   const { t } = useTranslation();
@@ -69,15 +70,15 @@ function ToastCard({ toast, dismiss }: { toast: ToastItem; dismiss: (id: number)
   return (
     <li
       ref={item}
-      className="pointer-events-auto flex w-full items-start gap-3 rounded-2xl border border-border bg-raised p-4 text-fg shadow-raised animate-rise"
+      className="dash-toast pointer-events-auto flex w-full items-start gap-3 rounded-2xl bg-raised p-4 text-fg shadow-[var(--ml-shadow-float,var(--ml-shadow-raised))]"
     >
       <ToneIcon
         aria-hidden="true"
         weight="fill"
-        className={cx("mt-0.5 size-6 shrink-0", ICON_CLASS[tone])}
+        className={cx("mt-0.5 size-5 shrink-0", ICON_CLASS[tone])}
       />
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <p className="m-0 font-semibold">{toast.title}</p>
+        <p className="m-0 font-medium">{toast.title}</p>
         {toast.description && (
           <p className="m-0 text-body-sm text-fg-secondary">{toast.description}</p>
         )}
@@ -85,7 +86,7 @@ function ToastCard({ toast, dismiss }: { toast: ToastItem; dismiss: (id: number)
           <Link
             to={toast.action.to}
             onClick={onClose}
-            className="mt-1 self-start text-body-sm font-semibold text-link"
+            className="dash-target mt-1 inline-flex min-h-8 items-center self-start text-body-sm font-medium text-link"
           >
             {toast.action.label}
           </Link>
@@ -95,7 +96,7 @@ function ToastCard({ toast, dismiss }: { toast: ToastItem; dismiss: (id: number)
         type="button"
         onClick={onClose}
         aria-label={t("dashboard.toast.close")}
-        className="-m-1 inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-fg-muted hover:bg-subtle hover:text-fg"
+        className="dash-target -m-1 inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-fg-muted hover:bg-subtle hover:text-fg"
       >
         <X aria-hidden="true" className="size-4" />
       </button>
@@ -105,7 +106,7 @@ function ToastCard({ toast, dismiss }: { toast: ToastItem; dismiss: (id: number)
 
 /**
  * Toasts (upgrade 12 §8): bottom-right on wide screens, above the tab bar on phones. Announced
- * politely; each stays 6 s, longer while hovered or focused.
+ * politely; each stays 4 s, longer while hovered or focused.
  */
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<ToastItem[]>([]);

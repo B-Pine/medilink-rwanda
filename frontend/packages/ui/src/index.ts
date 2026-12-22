@@ -193,3 +193,6 @@ export type { StickyActionBarProps } from "./components/StickyActionBar";
 // 2026-11-08: sidebar groups the person can hide (patient and staff dashboards)
 export { NavGroup } from "./components/NavGroup";
 export type { NavGroupProps } from "./components/NavGroup";
+// upgrade 18 (2026-12): the patient dashboard's sheet: bottom on phones, dialog or side sheet wider
+export { AdaptiveSheet } from "./components/AdaptiveSheet";
+export type { AdaptiveSheetProps } from "./components/AdaptiveSheet";

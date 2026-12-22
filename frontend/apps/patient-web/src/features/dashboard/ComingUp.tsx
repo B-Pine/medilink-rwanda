@@ -25,7 +25,7 @@ export function useComingUp() {
 function ComingUpRow({ item, who }: { item: ComingUpItem; who: string | null }) {
   const { t } = useTranslation();
   return (
-    <li className="flex min-h-16 items-center gap-4 px-4 py-3 sm:px-5">
+    <li className="flex min-h-16 items-center gap-4 px-5 py-3 sm:px-6">
       <DateBlock iso={item.due_on} />
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="truncate font-semibold text-fg">
@@ -68,7 +68,14 @@ export function ComingUpList({ items }: { items: ComingUpItem[] }) {
 }
 
 /** For the Appointments page: the planned dates, under their own heading, only when there are any. */
-export function ComingUpSection({ className }: { className?: string }) {
+export function ComingUpSection({
+  className,
+  plain = false,
+}: {
+  className?: string;
+  /** One part of the dashboard's soft side panel: no card, the rows flush with its padding. */
+  plain?: boolean;
+}) {
   const { t } = useTranslation();
   const coming = useComingUp();
   if (coming.isPending) return <RowsSkeleton rows={1} />;
@@ -78,6 +85,18 @@ export function ComingUpSection({ className }: { className?: string }) {
     );
   const items = coming.data.results;
   if (!items.length) return null;
+  if (plain)
+    return (
+      <section
+        aria-labelledby="coming-up"
+        className={cx("flex flex-col gap-1 py-4 sm:py-5", className)}
+      >
+        <h2 id="coming-up" className="m-0 px-5 text-body font-semibold text-fg sm:px-6">
+          {t("dashboard.comingUp.title")}
+        </h2>
+        <ComingUpList items={items} />
+      </section>
+    );
   return (
     <section aria-labelledby="coming-up" className={className}>
       <h2 id="coming-up" className="m-0 mb-3 font-heading text-h3 tracking-tight">

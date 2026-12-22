@@ -21,7 +21,7 @@
     "language": "Language",
     "groups": {
       "care": "Care",
-      "health": "My health",
+      "health": "Health",
       "account": "Account"
     },
     "overview": "Overview",
@@ -42,7 +42,9 @@
       "records": "Records"
     },
     "bills": "Bills",
-    "disputes": "Disputes"
+    "disputes": "Disputes",
+    "emergency": "Emergency · 912",
+    "emergencyCall": "Emergency: call 912"
   },
   "account": {
     "label": "Account menu for {{name}}",
@@ -68,7 +70,8 @@
       "documents": "My documents",
       "facilities": "Facilities",
       "doctors": "Doctors"
-    }
+    },
+    "shortcutMac": "⌘K"
   },
   "bell": {
     "title": "Notifications",
@@ -107,14 +110,16 @@
     "actions": {
       "findCare": "Find care",
       "findCareBody": "Facilities near you",
-      "book": "Book appointment",
+      "book": "Book a visit",
       "bookBody": "Choose a time",
       "records": "My records",
       "recordsBody": "Visits and results",
       "family": "My family",
       "familyBody": "People you care for",
       "documents": "Documents",
-      "documentsBody": "Letters and reports"
+      "documentsBody": "Letters and reports",
+      "joinToday": "Join a queue today",
+      "joinTodayBody": "From home, where allowed"
     },
     "upcoming": "Upcoming appointments",
     "activity": "Recent activity",
@@ -171,7 +176,14 @@
       "items_other": "{{count}} medicines",
       "until": "Valid until {{date}}",
       "empty": "No active medicines"
-    }
+    },
+    "noUpcomingTitle": "No upcoming visits",
+    "noUpcomingBody": "When you book a time or join a queue, it shows here.",
+    "offer": "The facility proposed a new time",
+    "answerBy": "Answer by {{time}}",
+    "review": "Review",
+    "bookForFamily": "Book for someone in your family",
+    "call912": "Call 912"
   },
   "reminders": {
     "title": "Reminders",
@@ -262,7 +274,18 @@
     "showCode": "Show this code at reception.",
     "changeUntil": "You can change or cancel until {{time}}.",
     "changeClosed": "Cancelling now counts as late.",
-    "directions": "Get directions"
+    "directions": "Get directions",
+    "closedReason": "Changes closed at {{time}}. Call the facility to change this visit.",
+    "whose": "Whose appointments",
+    "everyone": "Everyone",
+    "showMore": "Show more",
+    "emptyBodies": {
+      "upcoming": "Find a facility and book a time that suits you.",
+      "past": "Visits you have had will show here.",
+      "cancelled": "Visits that were cancelled will show here."
+    },
+    "copyCode": "Copy code",
+    "keep": "Keep appointment"
   },
   "reschedule": {
     "title": "Choose a new time",
@@ -280,7 +303,8 @@
     "expired": "Time ran out. Choose again.",
     "oldFreed": "Your current time is released only when the new one is confirmed.",
     "otherTime": "Choose another time",
-    "confirm": "Confirm new time"
+    "confirm": "Confirm new time",
+    "tryNext": "Try next week with the arrow above."
   },
   "queue": {
     "title": "My queue",
@@ -329,7 +353,9 @@
       "cancelled": "Cancelled",
       "left_without_service": "Left",
       "completed": "Completed"
-    }
+    },
+    "noEstimateYet": "No estimate yet",
+    "leaveBy": "Leave home by"
   },
   "family": {
     "title": "My family",
@@ -416,6 +442,86 @@
       "title": "Account",
       "body": "Sign out on this device or ask us to close your account.",
       "close": "Ask to close my account"
+    }
+  },
+  "copied": "Copied",
+  "offline": "You're offline. Showing what was last loaded.",
+  "relative": {
+    "now": "Now",
+    "minutes_one": "In {{count}} min",
+    "minutes_other": "In {{count}} min",
+    "hours_one": "In {{count}} hour",
+    "hours_other": "In {{count}} hours",
+    "tomorrow": "Tomorrow",
+    "days_one": "In {{count}} day",
+    "days_other": "In {{count}} days"
+  },
+  "live": {
+    "live": "Live",
+    "reconnecting": "Reconnecting…",
+    "offline": "Offline"
+  },
+  "week": {
+    "previous": "Previous week",
+    "next": "Next week",
+    "none": "no free times"
+  },
+  "times": {
+    "morning": "Morning",
+    "afternoon": "Afternoon",
+    "evening": "Evening",
+    "taken": "just taken"
+  },
+  "dev": {
+    "overline": "Mock builds only",
+    "title": "Component states",
+    "body": "Every dashboard component in every state, for review. This page is not part of production builds.",
+    "px": "{{size}} px",
+    "sections": {
+      "buttons": "Buttons",
+      "dates": "Date blocks",
+      "relative": "How soon",
+      "status": "Status",
+      "live": "Live indicator",
+      "people": "Avatars",
+      "profileChip": "Whose",
+      "cards": "Cards",
+      "rows": "Rows",
+      "controls": "Segmented control and filters",
+      "time": "Week strip, times and hold",
+      "ticket": "Ticket pass",
+      "numbers": "Number roll",
+      "timeline": "Timeline",
+      "feedback": "Empty, error and offline",
+      "overlays": "Sheets and toasts"
+    },
+    "variants": {
+      "primary": "Primary",
+      "secondary": "Secondary",
+      "ghost": "Ghost",
+      "danger": "Danger"
+    },
+    "states": {
+      "focus": "Focused",
+      "today": "Today",
+      "later": "Another day"
+    },
+    "notes": {
+      "buttons": "Each row: 48, 44 and 36 px; pending with an icon; pending without one; disabled; focused.",
+      "sheet": "From the bottom on phones; a dialog or a side sheet on wider screens."
+    },
+    "sample": {
+      "book": "Book a visit",
+      "cardTitle": "Booking",
+      "everyone": "Everyone",
+      "increase": "Add one",
+      "decrease": "Take one away",
+      "dialog": "Open as a dialog",
+      "side": "Open as a side sheet",
+      "toast": "Show a toast",
+      "toastError": "Show an error toast",
+      "copy": "Copy code",
+      "room": "Room 4"
     }
   }
 }

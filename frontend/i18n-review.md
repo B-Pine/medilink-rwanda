@@ -1,6 +1,6 @@
 # Kinyarwanda strings: native-speaker review
 
-Keys: 6314.
+Keys: 6399.
 
 Status: **every Kinyarwanda string below is a draft that needs native-speaker review.** None of
 them is final (docs/design/research/10-accessibility-and-localization.md §3, NFR-UX-01). Medical
@@ -4668,6 +4668,7 @@ File: `apps/patient-web/src/features/booking/locales/rw.json`
 | `flow.toVisits` | Reba gahunda zanjye | See my visits | needs native-speaker review |
 | `flow.with` | na {{doctor}} | with {{doctor}} | needs native-speaker review |
 | `flow.anyDoctor` | Umuganga uwo ari we wese | Any doctor | needs native-speaker review |
+| `flow.accepted` | {{insurer}} yemewe hano. | {{insurer}} is accepted here. | needs native-speaker review |
 | `body.general` | Rusange | General | needs native-speaker review |
 | `body.respiratory` | Guhumeka | Breathing | needs native-speaker review |
 | `body.digestive` | Inda | Stomach | needs native-speaker review |
@@ -4743,7 +4744,7 @@ File: `apps/patient-web/src/features/dashboard/locales/rw.json`
 | `nav.more` | Ibindi | More | needs native-speaker review |
 | `nav.language` | Ururimi | Language | needs native-speaker review |
 | `nav.groups.care` | Ubuvuzi | Care | needs native-speaker review |
-| `nav.groups.health` | Ubuzima bwanjye | My health | needs native-speaker review |
+| `nav.groups.health` | Ubuzima | Health | needs native-speaker review |
 | `nav.groups.account` | Konti | Account | needs native-speaker review |
 | `nav.overview` | Ahabanza | Overview | needs native-speaker review |
 | `nav.findCare` | Shaka ubuvuzi | Find care | needs native-speaker review |
@@ -4762,6 +4763,8 @@ File: `apps/patient-web/src/features/dashboard/locales/rw.json`
 | `nav.short.records` | Amadosiye | Records | needs native-speaker review |
 | `nav.bills` | Inyemezabuguzi | Bills | needs native-speaker review |
 | `nav.disputes` | Ibirego | Disputes | needs native-speaker review |
+| `nav.emergency` | Ubutabazi · 912 | Emergency · 912 | needs native-speaker review |
+| `nav.emergencyCall` | Ubutabazi: hamagara 912 | Emergency: call 912 | needs native-speaker review |
 | `account.label` | Menyu ya konti ya {{name}} | Account menu for {{name}} | needs native-speaker review |
 | `account.subtitle` | Konti y'umurwayi | Patient account | needs native-speaker review |
 | `account.profile` | Umwirondoro wanjye | My profile | needs native-speaker review |
@@ -4782,6 +4785,7 @@ File: `apps/patient-web/src/features/dashboard/locales/rw.json`
 | `search.groups.documents` | Inyandiko zanjye | My documents | needs native-speaker review |
 | `search.groups.facilities` | Ibigo by'ubuvuzi | Facilities | needs native-speaker review |
 | `search.groups.doctors` | Abaganga | Doctors | needs native-speaker review |
+| `search.shortcutMac` | ⌘K | ⌘K | needs native-speaker review |
 | `bell.title` | Ubutumwa | Notifications | needs native-speaker review |
 | `bell.markAll` | Byose byasomwe | Mark all as read | needs native-speaker review |
 | `bell.viewAll` | Reba ubutumwa bwose | View all notifications | needs native-speaker review |
@@ -4813,7 +4817,7 @@ File: `apps/patient-web/src/features/dashboard/locales/rw.json`
 | `overview.quick` | Ibikorwa byihuse | Quick actions | needs native-speaker review |
 | `overview.actions.findCare` | Shaka ubuvuzi | Find care | needs native-speaker review |
 | `overview.actions.findCareBody` | Ibigo biri hafi yawe | Facilities near you | needs native-speaker review |
-| `overview.actions.book` | Fata gahunda | Book appointment | needs native-speaker review |
+| `overview.actions.book` | Fata gahunda | Book a visit | needs native-speaker review |
 | `overview.actions.bookBody` | Hitamo isaha | Choose a time | needs native-speaker review |
 | `overview.actions.records` | Amadosiye yanjye | My records | needs native-speaker review |
 | `overview.actions.recordsBody` | Ingendo n'ibisubizo | Visits and results | needs native-speaker review |
@@ -4821,6 +4825,8 @@ File: `apps/patient-web/src/features/dashboard/locales/rw.json`
 | `overview.actions.familyBody` | Abo witaho | People you care for | needs native-speaker review |
 | `overview.actions.documents` | Inyandiko | Documents | needs native-speaker review |
 | `overview.actions.documentsBody` | Amabaruwa na raporo | Letters and reports | needs native-speaker review |
+| `overview.actions.joinToday` | Jya ku murongo uyu munsi | Join a queue today | needs native-speaker review |
+| `overview.actions.joinTodayBody` | Uri mu rugo, aho byemewe | From home, where allowed | needs native-speaker review |
 | `overview.upcoming` | Gahunda zitegerejwe | Upcoming appointments | needs native-speaker review |
 | `overview.activity` | Ibiheruka | Recent activity | needs native-speaker review |
 | `overview.activityFailed` | Ntitwashoboye kubona ibiheruka. | We couldn't load your recent activity. | needs native-speaker review |
@@ -4867,6 +4873,13 @@ File: `apps/patient-web/src/features/dashboard/locales/rw.json`
 | `overview.medicines.items_other` | Imiti {{count}} | {{count}} medicines | needs native-speaker review |
 | `overview.medicines.until` | Igeza ku wa {{date}} | Valid until {{date}} | needs native-speaker review |
 | `overview.medicines.empty` | Nta miti urimo gufata | No active medicines | needs native-speaker review |
+| `overview.noUpcomingTitle` | Nta ruzinduko rutegerejwe | No upcoming visits | needs native-speaker review |
+| `overview.noUpcomingBody` | Nufata isaha cyangwa ukajya ku murongo, bizagaragara hano. | When you book a time or join a queue, it shows here. | needs native-speaker review |
+| `overview.offer` | Ikigo cyagusabye isaha nshya | The facility proposed a new time | needs native-speaker review |
+| `overview.answerBy` | Subiza bitarenze {{time}} | Answer by {{time}} | needs native-speaker review |
+| `overview.review` | Reba | Review | needs native-speaker review |
+| `overview.bookForFamily` | Fatira gahunda umuntu wo mu muryango | Book for someone in your family | needs native-speaker review |
+| `overview.call912` | Hamagara 912 | Call 912 | needs native-speaker review |
 | `reminders.title` | Ibyibutswa | Reminders | needs native-speaker review |
 | `reminders.answer` | Ikigo cyagusabye isaha nshya ya {{service}} | The facility proposed a new time for {{service}} | needs native-speaker review |
 | `reminders.reply` | Subiza | Answer | needs native-speaker review |
@@ -4942,6 +4955,15 @@ File: `apps/patient-web/src/features/dashboard/locales/rw.json`
 | `appointments.changeUntil` | Ushobora guhindura cyangwa guhagarika kugeza {{time}}. | You can change or cancel until {{time}}. | needs native-speaker review |
 | `appointments.changeClosed` | Guhagarika ubu bibarwa nko guhagarika bitinze. | Cancelling now counts as late. | needs native-speaker review |
 | `appointments.directions` | Inzira ijyayo | Get directions | needs native-speaker review |
+| `appointments.closedReason` | Impinduka zafunzwe ku wa {{time}}. Hamagara ikigo kugira ngo uhindure uru ruzinduko. | Changes closed at {{time}}. Call the facility to change this visit. | needs native-speaker review |
+| `appointments.whose` | Gahunda za nde | Whose appointments | needs native-speaker review |
+| `appointments.everyone` | Bose | Everyone | needs native-speaker review |
+| `appointments.showMore` | Erekana ibindi | Show more | needs native-speaker review |
+| `appointments.emptyBodies.upcoming` | Shaka ikigo ufate isaha ikunogeye. | Find a facility and book a time that suits you. | needs native-speaker review |
+| `appointments.emptyBodies.past` | Ingendo wagize zizagaragara hano. | Visits you have had will show here. | needs native-speaker review |
+| `appointments.emptyBodies.cancelled` | Ingendo zahagaritswe zizagaragara hano. | Visits that were cancelled will show here. | needs native-speaker review |
+| `appointments.copyCode` | Koporora kode | Copy code | needs native-speaker review |
+| `appointments.keep` | Gumana iyi gahunda | Keep appointment | needs native-speaker review |
 | `reschedule.title` | Hitamo isaha nshya | Choose a new time | needs native-speaker review |
 | `reschedule.body` | Amasaha ari ubusa ya {{service}} kuri {{facility}}. | Free times for {{service}} at {{facility}}. | needs native-speaker review |
 | `reschedule.reviewTitle` | Suzuma isaha nshya | Review the new time | needs native-speaker review |
@@ -4958,6 +4980,7 @@ File: `apps/patient-web/src/features/dashboard/locales/rw.json`
 | `reschedule.oldFreed` | Isaha ufite ubu irekurwa gusa iyo inshya yemejwe. | Your current time is released only when the new one is confirmed. | needs native-speaker review |
 | `reschedule.otherTime` | Hitamo indi saha | Choose another time | needs native-speaker review |
 | `reschedule.confirm` | Emeza isaha nshya | Confirm new time | needs native-speaker review |
+| `reschedule.tryNext` | Gerageza icyumweru gikurikira ukoresheje akambi kari hejuru. | Try next week with the arrow above. | needs native-speaker review |
 | `queue.title` | Umurongo wanjye | My queue | needs native-speaker review |
 | `queue.subtitle` | Kurikirana tike z'uyu munsi n'aho ugeze ku murongo. | Follow today's tickets and see where you are in line. | needs native-speaker review |
 | `queue.join` | Jya ku murongo | Join a queue | needs native-speaker review |
@@ -4997,6 +5020,8 @@ File: `apps/patient-web/src/features/dashboard/locales/rw.json`
 | `queue.state.cancelled` | Byahagaritswe | Cancelled | needs native-speaker review |
 | `queue.state.left_without_service` | Wagiye | Left | needs native-speaker review |
 | `queue.state.completed` | Byarangiye | Completed | needs native-speaker review |
+| `queue.noEstimateYet` | Igihe ntikiramenyekana | No estimate yet | needs native-speaker review |
+| `queue.leaveBy` | Va mu rugo saa | Leave home by | needs native-speaker review |
 | `family.title` | Umuryango wanjye | My family | needs native-speaker review |
 | `family.subtitle` | Genzura ubuvuzi bw'abantu bahujwe na konti yawe. | Manage healthcare for the people connected to your account. | needs native-speaker review |
 | `family.add` | Ongeraho umuntu | Add family member | needs native-speaker review |
@@ -5054,6 +5079,66 @@ File: `apps/patient-web/src/features/dashboard/locales/rw.json`
 | `settings.account.title` | Konti | Account | needs native-speaker review |
 | `settings.account.body` | Sohoka kuri iki gikoresho cyangwa udusabe gufunga konti yawe. | Sign out on this device or ask us to close your account. | needs native-speaker review |
 | `settings.account.close` | Saba gufunga konti yanjye | Ask to close my account | needs native-speaker review |
+| `copied` | Byakoporowe | Copied | needs native-speaker review |
+| `offline` | Nta interineti ufite. Urabona ibyaherukaga kugera. | You're offline. Showing what was last loaded. | needs native-speaker review |
+| `relative.now` | Ubu | Now | needs native-speaker review |
+| `relative.minutes_one` | Mu minota {{count}} | In {{count}} min | needs native-speaker review |
+| `relative.minutes_other` | Mu minota {{count}} | In {{count}} min | needs native-speaker review |
+| `relative.hours_one` | Mu isaha {{count}} | In {{count}} hour | needs native-speaker review |
+| `relative.hours_other` | Mu masaha {{count}} | In {{count}} hours | needs native-speaker review |
+| `relative.tomorrow` | Ejo | Tomorrow | needs native-speaker review |
+| `relative.days_one` | Mu munsi {{count}} | In {{count}} day | needs native-speaker review |
+| `relative.days_other` | Mu minsi {{count}} | In {{count}} days | needs native-speaker review |
+| `live.live` | Ako kanya | Live | needs native-speaker review |
+| `live.reconnecting` | Turongera guhuza… | Reconnecting… | needs native-speaker review |
+| `live.offline` | Nta interineti | Offline | needs native-speaker review |
+| `week.previous` | Icyumweru gishize | Previous week | needs native-speaker review |
+| `week.next` | Icyumweru gitaha | Next week | needs native-speaker review |
+| `week.none` | nta saha ihari | no free times | needs native-speaker review |
+| `times.morning` | Mu gitondo | Morning | needs native-speaker review |
+| `times.afternoon` | Nyuma ya saa sita | Afternoon | needs native-speaker review |
+| `times.evening` | Ku mugoroba | Evening | needs native-speaker review |
+| `times.taken` | imaze gufatwa | just taken | needs native-speaker review |
+| `dev.overline` | Ku igerageza gusa | Mock builds only | needs native-speaker review |
+| `dev.title` | Uko ibice bigaragara | Component states | needs native-speaker review |
+| `dev.body` | Buri gice cy'ikibaho kigaragara uko kimeze mu bihe byose, kugira ngo gisuzumwe. Uru rupapuro ntirujya mu bikoreshwa n'abantu. | Every dashboard component in every state, for review. This page is not part of production builds. | needs native-speaker review |
+| `dev.px` | {{size}} px | {{size}} px | needs native-speaker review |
+| `dev.sections.buttons` | Utubuto | Buttons | needs native-speaker review |
+| `dev.sections.dates` | Amatariki | Date blocks | needs native-speaker review |
+| `dev.sections.relative` | Igihe gisigaye | How soon | needs native-speaker review |
+| `dev.sections.status` | Uko bihagaze | Status | needs native-speaker review |
+| `dev.sections.live` | Ibigezweho | Live indicator | needs native-speaker review |
+| `dev.sections.people` | Amafoto y'abantu | Avatars | needs native-speaker review |
+| `dev.sections.profileChip` | Uwo bireba | Whose | needs native-speaker review |
+| `dev.sections.cards` | Amakarita | Cards | needs native-speaker review |
+| `dev.sections.rows` | Imirongo | Rows | needs native-speaker review |
+| `dev.sections.controls` | Guhitamo n'iyungurura | Segmented control and filters | needs native-speaker review |
+| `dev.sections.time` | Icyumweru, amasaha no kubika | Week strip, times and hold | needs native-speaker review |
+| `dev.sections.ticket` | Tike | Ticket pass | needs native-speaker review |
+| `dev.sections.numbers` | Imibare ihinduka | Number roll | needs native-speaker review |
+| `dev.sections.timeline` | Uko byagenze | Timeline | needs native-speaker review |
+| `dev.sections.feedback` | Ubusa, ikosa no kutagira interineti | Empty, error and offline | needs native-speaker review |
+| `dev.sections.overlays` | Amadirishya n'ubutumwa | Sheets and toasts | needs native-speaker review |
+| `dev.variants.primary` | Nyamukuru | Primary | needs native-speaker review |
+| `dev.variants.secondary` | Iya kabiri | Secondary | needs native-speaker review |
+| `dev.variants.ghost` | Yoroheje | Ghost | needs native-speaker review |
+| `dev.variants.danger` | Akaga | Danger | needs native-speaker review |
+| `dev.states.focus` | Byibandwaho | Focused | needs native-speaker review |
+| `dev.states.today` | Uyu munsi | Today | needs native-speaker review |
+| `dev.states.later` | Undi munsi | Another day | needs native-speaker review |
+| `dev.notes.buttons` | Buri murongo: 48, 44 na 36 px; birimo gutegereza hamwe n'ikimenyetso; nta kimenyetso; byahagaritswe; byibandwaho. | Each row: 48, 44 and 36 px; pending with an icon; pending without one; disabled; focused. | needs native-speaker review |
+| `dev.notes.sheet` | Kuva hasi kuri telefoni; idirishya cyangwa uruhande kuri ecran nini. | From the bottom on phones; a dialog or a side sheet on wider screens. | needs native-speaker review |
+| `dev.sample.book` | Fata gahunda | Book a visit | needs native-speaker review |
+| `dev.sample.cardTitle` | Gahunda | Booking | needs native-speaker review |
+| `dev.sample.everyone` | Bose | Everyone | needs native-speaker review |
+| `dev.sample.increase` | Ongeraho rimwe | Add one | needs native-speaker review |
+| `dev.sample.decrease` | Kuramo rimwe | Take one away | needs native-speaker review |
+| `dev.sample.dialog` | Fungura nk'idirishya | Open as a dialog | needs native-speaker review |
+| `dev.sample.side` | Fungura ku ruhande | Open as a side sheet | needs native-speaker review |
+| `dev.sample.toast` | Erekana ubutumwa | Show a toast | needs native-speaker review |
+| `dev.sample.toastError` | Erekana ikosa | Show an error toast | needs native-speaker review |
+| `dev.sample.copy` | Koporora kode | Copy code | needs native-speaker review |
+| `dev.sample.room` | Icyumba 4 | Room 4 | needs native-speaker review |
 
 ## patient-web feature: disputes (namespace disputes)
 

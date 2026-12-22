@@ -51,6 +51,8 @@ The top bar (≥ 768 px) holds the breadcrumb, the profile switcher (once the ac
 
 ## 4. Surfaces
 
+> Redesigned 2026-12-22: open sections, one raised object and one soft side panel per page replace the bordered panels below; see [18 · Patient dashboard redesign](18-patient-dashboard-redesign.md).
+
 One set, in `features/dashboard/kit.tsx` and `visits.tsx`:
 
 | Surface | Rules |

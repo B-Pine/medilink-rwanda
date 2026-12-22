@@ -21,7 +21,7 @@
     "language": "Langue",
     "groups": {
       "care": "Soins",
-      "health": "Ma santé",
+      "health": "Santé",
       "account": "Compte"
     },
     "overview": "Accueil",
@@ -42,7 +42,9 @@
       "records": "Dossier"
     },
     "bills": "Factures",
-    "disputes": "Litiges"
+    "disputes": "Litiges",
+    "emergency": "Urgence · 912",
+    "emergencyCall": "Urgence : appeler le 912"
   },
   "account": {
     "label": "Menu du compte de {{name}}",
@@ -68,7 +70,8 @@
       "documents": "Mes documents",
       "facilities": "Établissements",
       "doctors": "Médecins"
-    }
+    },
+    "shortcutMac": "⌘K"
   },
   "bell": {
     "title": "Notifications",
@@ -329,7 +332,9 @@
       "cancelled": "Annulé",
       "left_without_service": "Parti",
       "completed": "Terminé"
-    }
+    },
+    "noEstimateYet": "Pas encore d'estimation",
+    "leaveBy": "Partir de chez vous à"
   },
   "family": {
     "title": "Ma famille",
@@ -416,6 +421,86 @@
       "title": "Compte",
       "body": "Déconnectez-vous de cet appareil ou demandez la fermeture de votre compte.",
       "close": "Demander la fermeture du compte"
+    }
+  },
+  "copied": "Copié",
+  "offline": "Vous êtes hors ligne. Voici ce qui a été chargé en dernier.",
+  "relative": {
+    "now": "Maintenant",
+    "minutes_one": "Dans {{count}} min",
+    "minutes_other": "Dans {{count}} min",
+    "hours_one": "Dans {{count}} heure",
+    "hours_other": "Dans {{count}} heures",
+    "tomorrow": "Demain",
+    "days_one": "Dans {{count}} jour",
+    "days_other": "Dans {{count}} jours"
+  },
+  "live": {
+    "live": "En direct",
+    "reconnecting": "Reconnexion…",
+    "offline": "Hors ligne"
+  },
+  "week": {
+    "previous": "Semaine précédente",
+    "next": "Semaine suivante",
+    "none": "aucune heure libre"
+  },
+  "times": {
+    "morning": "Matin",
+    "afternoon": "Après-midi",
+    "evening": "Soir",
+    "taken": "vient d'être prise"
+  },
+  "dev": {
+    "overline": "Versions de démonstration uniquement",
+    "title": "États des composants",
+    "body": "Chaque composant du tableau de bord dans chaque état, pour revue. Cette page ne fait pas partie des versions de production.",
+    "px": "{{size}} px",
+    "sections": {
+      "buttons": "Boutons",
+      "dates": "Blocs de date",
+      "relative": "Dans combien de temps",
+      "status": "Statut",
+      "live": "Indicateur en direct",
+      "people": "Avatars",
+      "profileChip": "Pour qui",
+      "cards": "Cartes",
+      "rows": "Lignes",
+      "controls": "Contrôle segmenté et filtres",
+      "time": "Semaine, heures et réservation temporaire",
+      "ticket": "Ticket",
+      "numbers": "Chiffres animés",
+      "timeline": "Chronologie",
+      "feedback": "Vide, erreur et hors ligne",
+      "overlays": "Panneaux et notifications"
+    },
+    "variants": {
+      "primary": "Principal",
+      "secondary": "Secondaire",
+      "ghost": "Discret",
+      "danger": "Danger"
+    },
+    "states": {
+      "focus": "Avec le focus",
+      "today": "Aujourd'hui",
+      "later": "Un autre jour"
+    },
+    "notes": {
+      "buttons": "Chaque ligne : 48, 44 et 36 px ; en attente avec une icône ; en attente sans icône ; désactivé ; avec le focus.",
+      "sheet": "Depuis le bas sur téléphone ; une boîte de dialogue ou un panneau latéral sur grand écran."
+    },
+    "sample": {
+      "book": "Prendre rendez-vous",
+      "cardTitle": "Réservation",
+      "everyone": "Tout le monde",
+      "increase": "Ajouter un",
+      "decrease": "Retirer un",
+      "dialog": "Ouvrir en boîte de dialogue",
+      "side": "Ouvrir en panneau latéral",
+      "toast": "Afficher une notification",
+      "toastError": "Afficher une erreur",
+      "copy": "Copier le code",
+      "room": "Salle 4"
     }
   }
 }

@@ -1,7 +1,7 @@
 import type { ComponentType } from "react";
 
 import type { FeatureRoutes } from "../../app/features";
-import { paths } from "../../app/paths";
+import { DASHBOARD, paths } from "../../app/paths";
 
 const lazy =
   <K extends string>(load: () => Promise<Record<K, ComponentType>>, name: K) =>
@@ -24,5 +24,15 @@ export const dashboardFeature: FeatureRoutes = {
       path: paths.facilities,
       lazy: lazy(() => import("../site/DirectoryPages"), "FacilitiesPage"),
     },
+    // upgrade 18: every component in every state, for review. Compared directly so production
+    // builds drop the page entirely (like the mocks in main.tsx).
+    ...(import.meta.env.VITE_USE_MOCKS === "true"
+      ? [
+          {
+            path: `${DASHBOARD}/dev/states`,
+            lazy: lazy(() => import("./dev/StatesPage"), "StatesPage"),
+          },
+        ]
+      : []),
   ],
 };

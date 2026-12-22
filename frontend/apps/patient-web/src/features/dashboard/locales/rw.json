@@ -21,7 +21,7 @@
     "language": "Ururimi",
     "groups": {
       "care": "Ubuvuzi",
-      "health": "Ubuzima bwanjye",
+      "health": "Ubuzima",
       "account": "Konti"
     },
     "overview": "Ahabanza",
@@ -42,7 +42,9 @@
       "records": "Amadosiye"
     },
     "bills": "Inyemezabuguzi",
-    "disputes": "Ibirego"
+    "disputes": "Ibirego",
+    "emergency": "Ubutabazi · 912",
+    "emergencyCall": "Ubutabazi: hamagara 912"
   },
   "account": {
     "label": "Menyu ya konti ya {{name}}",
@@ -68,7 +70,8 @@
       "documents": "Inyandiko zanjye",
       "facilities": "Ibigo by'ubuvuzi",
       "doctors": "Abaganga"
-    }
+    },
+    "shortcutMac": "⌘K"
   },
   "bell": {
     "title": "Ubutumwa",
@@ -329,7 +332,9 @@
       "cancelled": "Byahagaritswe",
       "left_without_service": "Wagiye",
       "completed": "Byarangiye"
-    }
+    },
+    "noEstimateYet": "Igihe ntikiramenyekana",
+    "leaveBy": "Va mu rugo saa"
   },
   "family": {
     "title": "Umuryango wanjye",
@@ -416,6 +421,86 @@
       "title": "Konti",
       "body": "Sohoka kuri iki gikoresho cyangwa udusabe gufunga konti yawe.",
       "close": "Saba gufunga konti yanjye"
+    }
+  },
+  "copied": "Byakoporowe",
+  "offline": "Nta interineti ufite. Urabona ibyaherukaga kugera.",
+  "relative": {
+    "now": "Ubu",
+    "minutes_one": "Mu minota {{count}}",
+    "minutes_other": "Mu minota {{count}}",
+    "hours_one": "Mu isaha {{count}}",
+    "hours_other": "Mu masaha {{count}}",
+    "tomorrow": "Ejo",
+    "days_one": "Mu munsi {{count}}",
+    "days_other": "Mu minsi {{count}}"
+  },
+  "live": {
+    "live": "Ako kanya",
+    "reconnecting": "Turongera guhuza…",
+    "offline": "Nta interineti"
+  },
+  "week": {
+    "previous": "Icyumweru gishize",
+    "next": "Icyumweru gitaha",
+    "none": "nta saha ihari"
+  },
+  "times": {
+    "morning": "Mu gitondo",
+    "afternoon": "Nyuma ya saa sita",
+    "evening": "Ku mugoroba",
+    "taken": "imaze gufatwa"
+  },
+  "dev": {
+    "overline": "Ku igerageza gusa",
+    "title": "Uko ibice bigaragara",
+    "body": "Buri gice cy'ikibaho kigaragara uko kimeze mu bihe byose, kugira ngo gisuzumwe. Uru rupapuro ntirujya mu bikoreshwa n'abantu.",
+    "px": "{{size}} px",
+    "sections": {
+      "buttons": "Utubuto",
+      "dates": "Amatariki",
+      "relative": "Igihe gisigaye",
+      "status": "Uko bihagaze",
+      "live": "Ibigezweho",
+      "people": "Amafoto y'abantu",
+      "profileChip": "Uwo bireba",
+      "cards": "Amakarita",
+      "rows": "Imirongo",
+      "controls": "Guhitamo n'iyungurura",
+      "time": "Icyumweru, amasaha no kubika",
+      "ticket": "Tike",
+      "numbers": "Imibare ihinduka",
+      "timeline": "Uko byagenze",
+      "feedback": "Ubusa, ikosa no kutagira interineti",
+      "overlays": "Amadirishya n'ubutumwa"
+    },
+    "variants": {
+      "primary": "Nyamukuru",
+      "secondary": "Iya kabiri",
+      "ghost": "Yoroheje",
+      "danger": "Akaga"
+    },
+    "states": {
+      "focus": "Byibandwaho",
+      "today": "Uyu munsi",
+      "later": "Undi munsi"
+    },
+    "notes": {
+      "buttons": "Buri murongo: 48, 44 na 36 px; birimo gutegereza hamwe n'ikimenyetso; nta kimenyetso; byahagaritswe; byibandwaho.",
+      "sheet": "Kuva hasi kuri telefoni; idirishya cyangwa uruhande kuri ecran nini."
+    },
+    "sample": {
+      "book": "Fata gahunda",
+      "cardTitle": "Gahunda",
+      "everyone": "Bose",
+      "increase": "Ongeraho rimwe",
+      "decrease": "Kuramo rimwe",
+      "dialog": "Fungura nk'idirishya",
+      "side": "Fungura ku ruhande",
+      "toast": "Erekana ubutumwa",
+      "toastError": "Erekana ikosa",
+      "copy": "Koporora kode",
+      "room": "Icyumba 4"
     }
   }
 }

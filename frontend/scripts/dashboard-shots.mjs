@@ -137,6 +137,19 @@ async function open(page, spec) {
   }
 }
 
+/**
+ * Full-page shots with fixed bars where they belong: the viewport grows to the page's height (so
+ * the phone tab bar sits at the bottom, not half-way down), then goes back.
+ */
+async function shoot(page, file, width) {
+  const height = width < 768 ? 844 : 900;
+  const full = await page.evaluate(() => document.documentElement.scrollHeight);
+  await page.setViewportSize({ width, height: Math.max(height, Math.min(full, 8000)) });
+  await page.waitForTimeout(250);
+  await page.screenshot({ path: file });
+  await page.setViewportSize({ width, height });
+}
+
 let count = 0;
 for (const theme of themes) {
   for (const width of widths) {
@@ -151,7 +164,7 @@ for (const theme of themes) {
           .map((part) => `-${part}`)
           .join("");
         const file = resolve(out, `${name}-${width}-${theme}${suffix}.png`);
-        await page.screenshot({ path: file, fullPage: true });
+        await shoot(page, file, width);
         count += 1;
         console.log("saved", file);
       } catch (error) {

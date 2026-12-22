@@ -21,7 +21,7 @@
     "language": "Language",
     "groups": {
       "care": "Care",
-      "health": "My health",
+      "health": "Health",
       "account": "Account"
     },
     "overview": "Overview",
@@ -42,7 +42,9 @@
       "records": "Records"
     },
     "bills": "Bills",
-    "disputes": "Disputes"
+    "disputes": "Disputes",
+    "emergency": "Emergency · 912",
+    "emergencyCall": "Emergency: call 912"
   },
   "account": {
     "label": "Account menu for {{name}}",
@@ -68,7 +70,8 @@
       "documents": "My documents",
       "facilities": "Facilities",
       "doctors": "Doctors"
-    }
+    },
+    "shortcutMac": "⌘K"
   },
   "bell": {
     "title": "Notifications",
@@ -329,7 +332,9 @@
       "cancelled": "Cancelled",
       "left_without_service": "Left",
       "completed": "Completed"
-    }
+    },
+    "noEstimateYet": "No estimate yet",
+    "leaveBy": "Leave home by"
   },
   "family": {
     "title": "My family",
@@ -416,6 +421,86 @@
       "title": "Account",
       "body": "Sign out on this device or ask us to close your account.",
       "close": "Ask to close my account"
+    }
+  },
+  "copied": "Copied",
+  "offline": "You're offline. Showing what was last loaded.",
+  "relative": {
+    "now": "Now",
+    "minutes_one": "In {{count}} min",
+    "minutes_other": "In {{count}} min",
+    "hours_one": "In {{count}} hour",
+    "hours_other": "In {{count}} hours",
+    "tomorrow": "Tomorrow",
+    "days_one": "In {{count}} day",
+    "days_other": "In {{count}} days"
+  },
+  "live": {
+    "live": "Live",
+    "reconnecting": "Reconnecting…",
+    "offline": "Offline"
+  },
+  "week": {
+    "previous": "Previous week",
+    "next": "Next week",
+    "none": "no free times"
+  },
+  "times": {
+    "morning": "Morning",
+    "afternoon": "Afternoon",
+    "evening": "Evening",
+    "taken": "just taken"
+  },
+  "dev": {
+    "overline": "Mock builds only",
+    "title": "Component states",
+    "body": "Every dashboard component in every state, for review. This page is not part of production builds.",
+    "px": "{{size}} px",
+    "sections": {
+      "buttons": "Buttons",
+      "dates": "Date blocks",
+      "relative": "How soon",
+      "status": "Status",
+      "live": "Live indicator",
+      "people": "Avatars",
+      "profileChip": "Whose",
+      "cards": "Cards",
+      "rows": "Rows",
+      "controls": "Segmented control and filters",
+      "time": "Week strip, times and hold",
+      "ticket": "Ticket pass",
+      "numbers": "Number roll",
+      "timeline": "Timeline",
+      "feedback": "Empty, error and offline",
+      "overlays": "Sheets and toasts"
+    },
+    "variants": {
+      "primary": "Primary",
+      "secondary": "Secondary",
+      "ghost": "Ghost",
+      "danger": "Danger"
+    },
+    "states": {
+      "focus": "Focused",
+      "today": "Today",
+      "later": "Another day"
+    },
+    "notes": {
+      "buttons": "Each row: 48, 44 and 36 px; pending with an icon; pending without one; disabled; focused.",
+      "sheet": "From the bottom on phones; a dialog or a side sheet on wider screens."
+    },
+    "sample": {
+      "book": "Book a visit",
+      "cardTitle": "Booking",
+      "everyone": "Everyone",
+      "increase": "Add one",
+      "decrease": "Take one away",
+      "dialog": "Open as a dialog",
+      "side": "Open as a side sheet",
+      "toast": "Show a toast",
+      "toastError": "Show an error toast",
+      "copy": "Copy code",
+      "room": "Room 4"
     }
   }
 }

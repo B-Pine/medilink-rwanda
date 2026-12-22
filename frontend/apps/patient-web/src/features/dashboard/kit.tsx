@@ -1,21 +1,23 @@
 import type { Booking } from "@medilink/api-client";
-import {
-  ArrowLeft,
-  ArrowRight,
-  ArrowUpRight,
-  CaretRight,
-  WarningCircle,
-  type Icon,
-} from "@phosphor-icons/react";
-import { Badge, Button, cx, SelectField, Skeleton, type BadgeTone } from "@medilink/ui";
-import { formatDate } from "@medilink/ui/i18n";
+import { ArrowLeft, ArrowRight, ArrowUpRight, CaretRight, type Icon } from "@phosphor-icons/react";
+import { cx, SelectField, Skeleton } from "@medilink/ui";
 import { useQuery } from "@tanstack/react-query";
 import type { ComponentPropsWithoutRef, ReactNode } from "react";
-import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 
 import { useApi } from "../../app/services";
 import { PageHeading } from "../../components/PageHeading";
+import {
+  DateBlock as NewDateBlock,
+  ErrorState,
+  PersonAvatar,
+  RowsSkeleton as NewRowsSkeleton,
+  Segmented,
+  StatusBadge,
+} from "./ui";
+
+export { appointmentState, initials } from "./ui";
+export type { AppointmentState } from "./ui";
 
 /*
  * Dashboard surfaces (upgrade 12 §6). One small set, used by every patient page:
@@ -26,16 +28,7 @@ import { PageHeading } from "../../components/PageHeading";
  */
 
 /** A card: white on the grey page, a hairline and the soft card shadow (as the app). */
-export const panelClass = "rounded-2xl border border-border bg-surface shadow-card";
-
-export function initials(name: string): string {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]!.toUpperCase())
-    .join("");
-}
+export const panelClass = "rounded-2xl border border-border bg-surface";
 
 export function firstName(name: string): string {
   return name.split(/\s+/).find(Boolean) ?? name;
@@ -54,22 +47,12 @@ export function Avatar({
   className?: string;
 }) {
   return (
-    <span
-      aria-hidden="true"
-      className={cx(
-        "inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-brand-subtle font-heading font-bold text-on-brand-subtle",
-        size === "sm" && "size-8 text-caption",
-        size === "md" && "size-10 text-body-sm",
-        size === "lg" && "size-14 text-h3",
-        className,
-      )}
-    >
-      {src ? (
-        <img src={src} alt="" loading="lazy" className="size-full object-cover" />
-      ) : (
-        initials(name)
-      )}
-    </span>
+    <PersonAvatar
+      name={name}
+      src={src}
+      size={size === "sm" ? 32 : size === "md" ? 40 : 56}
+      {...(className ? { className } : {})}
+    />
   );
 }
 
@@ -108,10 +91,7 @@ export function PageHeader({
       )}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="flex min-w-0 flex-col gap-1">
-          <PageHeading
-            title={title}
-            className="font-heading text-h1 font-bold tracking-tight text-fg"
-          >
+          <PageHeading title={title} className="dash-h1 text-fg">
             {title}
           </PageHeading>
           {subtitle && <p className="m-0 max-w-[42rem] text-fg-secondary">{subtitle}</p>}
@@ -139,13 +119,13 @@ export function Section({
   return (
     <section aria-labelledby={id} className={cx("flex flex-col gap-3", className)}>
       <div className="flex min-h-target items-center justify-between gap-3">
-        <h2 id={id} className="m-0 font-heading text-h3 font-bold tracking-tight text-fg">
+        <h2 id={id} className="dash-h2 m-0 text-fg">
           {title}
         </h2>
         {action && (
           <Link
             to={action.to}
-            className="group inline-flex items-center gap-1 text-body-sm font-semibold text-link no-underline hover:underline"
+            className="group inline-flex items-center gap-1 text-body-sm font-medium text-link no-underline hover:underline"
           >
             {action.label}
             <ArrowRight
@@ -192,36 +172,7 @@ export function SegmentedTabs<T extends string>({
   onChange: (value: T) => void;
   options: { value: T; label: string; count?: number | undefined }[];
 }) {
-  return (
-    <div className="-mx-1 max-w-full overflow-x-auto px-1">
-      <div
-        role="group"
-        aria-label={label}
-        className="inline-flex gap-1 rounded-xl border border-border bg-subtle p-1"
-      >
-        {options.map((option) => (
-          <button
-            key={option.value}
-            type="button"
-            aria-pressed={value === option.value}
-            onClick={() => onChange(option.value)}
-            className={cx(
-              "inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-[10px] px-4 text-body-sm font-semibold whitespace-nowrap",
-              "text-fg-secondary transition-[background-color,color,box-shadow] duration-200 hover:text-fg",
-              "aria-pressed:bg-surface aria-pressed:text-fg aria-pressed:shadow-card",
-            )}
-          >
-            {option.label}
-            {option.count !== undefined && option.count > 0 && (
-              <span className="rounded-full bg-brand-subtle px-1.5 text-caption tabular-nums text-on-brand-subtle">
-                {option.count}
-              </span>
-            )}
-          </button>
-        ))}
-      </div>
-    </div>
-  );
+  return <Segmented label={label} value={value} onChange={onChange} options={options} />;
 }
 
 /**
@@ -247,13 +198,13 @@ export function WidgetCard({
       className={cx(panelClass, "flex flex-col overflow-hidden", className)}
     >
       <div className="flex min-h-14 items-center justify-between gap-3 border-b border-border px-4 sm:px-5">
-        <h2 id={id} className="m-0 font-heading text-body font-bold tracking-tight text-fg">
+        <h2 id={id} className="m-0 text-body font-semibold text-fg">
           {title}
         </h2>
         {action && (
           <Link
             to={action.to}
-            className="group inline-flex min-h-target items-center gap-1 text-body-sm font-semibold text-link no-underline hover:underline"
+            className="group inline-flex min-h-target items-center gap-1 text-body-sm font-medium text-link no-underline hover:underline"
           >
             {action.label}
             <ArrowRight
@@ -380,7 +331,7 @@ export function RowLink({
   onClick?: () => void;
 }) {
   return (
-    <li className="relative flex items-center">
+    <li className="dash-row flex items-center">
       {unread && (
         <span
           aria-hidden="true"
@@ -390,25 +341,22 @@ export function RowLink({
       <Link
         to={to}
         onClick={onClick}
-        className="group flex min-h-16 min-w-0 flex-1 items-center gap-4 px-4 py-3 text-fg no-underline transition-colors duration-150 hover:bg-subtle/70 sm:px-5"
+        className="group flex min-h-16 min-w-0 flex-1 items-center gap-4 rounded-xl px-4 py-3 text-fg no-underline sm:px-5"
       >
         {leading}
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className={cx("truncate", unread ? "font-bold" : "font-semibold")}>{title}</span>
+          <span className={cx("truncate", unread ? "font-semibold" : "font-medium")}>{title}</span>
           {meta && <span className="truncate text-body-sm text-fg-secondary">{meta}</span>}
         </span>
         {trailing && <span className="hidden shrink-0 items-center gap-2 sm:flex">{trailing}</span>}
-        <CaretRight
-          aria-hidden="true"
-          className="size-5 shrink-0 text-fg-muted transition-transform duration-150 group-hover:translate-x-0.5"
-        />
+        <CaretRight aria-hidden="true" className="size-4 shrink-0 text-fg-muted" />
       </Link>
       {after && <div className="shrink-0 pr-3">{after}</div>}
     </li>
   );
 }
 
-/** Leading icon of a row: soft square, brand icon. */
+/** Leading icon of a row: a plain 20 px line icon (upgrade 18: no icon tiles on rows). */
 export function RowIcon({
   icon: IconComponent,
   tone = "brand",
@@ -417,89 +365,22 @@ export function RowIcon({
   tone?: "brand" | "neutral";
 }) {
   return (
-    <span
-      aria-hidden="true"
-      className={cx(
-        "grid size-11 shrink-0 place-items-center rounded-xl",
-        tone === "brand" ? "bg-brand-subtle text-brand" : "bg-subtle text-fg-secondary",
-      )}
-    >
-      <IconComponent weight="duotone" className="size-6" />
+    <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center">
+      <IconComponent
+        className={cx("size-5", tone === "brand" ? "text-fg-secondary" : "text-fg-muted")}
+      />
     </span>
   );
 }
 
-/** Date tile: month, the day emphasised, then the year or weekday. */
-function sameYear(iso: string): boolean {
-  const year = (value: Date | string) =>
-    new Intl.DateTimeFormat("en", { year: "numeric", timeZone: "Africa/Kigali" }).format(
-      new Date(value),
-    );
-  return year(iso) === year(new Date());
-}
-
+/** Date tile (upgrade 18 DateBlock): `md` is the 48 px row size, `lg` the 64 px one. */
 export function DateBlock({ iso, size = "md" }: { iso: string; size?: "md" | "lg" }) {
-  const { i18n } = useTranslation();
-  const lang = i18n.resolvedLanguage ?? "rw";
-  const part = (options: Intl.DateTimeFormatOptions) => formatDate(iso, lang, options);
-  return (
-    <span
-      aria-hidden="true"
-      className={cx(
-        "flex shrink-0 flex-col items-center justify-center rounded-xl bg-brand-subtle text-center text-on-brand-subtle",
-        size === "md" ? "w-14 py-1.5" : "w-20 py-3",
-      )}
-    >
-      <span className="text-caption font-semibold tracking-wide uppercase">
-        {part({ month: "short" })}
-      </span>
-      <span
-        className={cx(
-          "font-heading leading-none font-extrabold tabular-nums text-fg",
-          size === "md" ? "text-h2" : "text-display",
-        )}
-      >
-        {part({ day: "numeric" })}
-      </span>
-      <span className="text-caption tabular-nums">
-        {/* the year only when it is not this year; otherwise the weekday, which a patient plans by */}
-        {size === "md" && !sameYear(iso) ? part({ year: "numeric" }) : part({ weekday: "short" })}
-      </span>
-    </span>
-  );
+  return <NewDateBlock iso={iso} size={size === "md" ? "S" : "M"} decorative />;
 }
 
-export type AppointmentState =
-  | "confirmed"
-  | "checked_in"
-  | "cancelled"
-  | "late_cancelled"
-  | "no_show"
-  | "rescheduled"
-  | "answer";
-
-/** What the patient should read for a booking: an open offer outranks the stored status. */
-export function appointmentState(booking: Booking): AppointmentState {
-  if (booking.pending_change) return "answer";
-  if (booking.status === "superseded") return "rescheduled";
-  return booking.status;
-}
-
-const STATE_TONE: Record<AppointmentState, BadgeTone> = {
-  confirmed: "success",
-  checked_in: "brand",
-  cancelled: "danger",
-  late_cancelled: "danger",
-  no_show: "neutral",
-  rescheduled: "info",
-  answer: "warning",
-};
-
-/** Small, restrained status: icon + word, never colour alone. */
+/** Small, restrained status: a dot and a word, never colour alone. */
 export function AppointmentBadge({ booking }: { booking: Booking }) {
-  const { t } = useTranslation();
-  const state = appointmentState(booking);
-  return <Badge tone={STATE_TONE[state]}>{t(`dashboard.status.${state}`)}</Badge>;
+  return <StatusBadge booking={booking} />;
 }
 
 export const isCancelled = (booking: Booking) =>
@@ -507,36 +388,12 @@ export const isCancelled = (booking: Booking) =>
 
 /** Concise error with a retry; the page around it keeps whatever the patient typed. */
 export function ErrorBlock({ message, onRetry }: { message: string; onRetry: () => void }) {
-  const { t } = useTranslation();
-  return (
-    <div
-      role="alert"
-      className={cx(panelClass, "flex flex-col items-start gap-3 p-5 sm:flex-row sm:items-center")}
-    >
-      <WarningCircle aria-hidden="true" weight="duotone" className="size-7 shrink-0 text-danger" />
-      <p className="m-0 flex-1 font-semibold text-fg">{message}</p>
-      <Button variant="secondary" onClick={onRetry}>
-        {t("dashboard.retry")}
-      </Button>
-    </div>
-  );
+  return <ErrorState message={message} onRetry={onRetry} />;
 }
 
 /** Skeleton rows shaped like a RowList. */
 export function RowsSkeleton({ rows = 3 }: { rows?: number }) {
-  return (
-    <div className={cx(panelClass, "flex flex-col divide-y divide-border overflow-hidden")}>
-      {Array.from({ length: rows }, (_, index) => (
-        <div key={index} className="flex items-center gap-4 px-5 py-3">
-          <Skeleton width="3.5rem" height="3.5rem" className="rounded-xl" />
-          <div className="flex flex-1 flex-col gap-2">
-            <Skeleton height="1rem" width="55%" />
-            <Skeleton height="0.875rem" width="35%" />
-          </div>
-        </div>
-      ))}
-    </div>
-  );
+  return <NewRowsSkeleton rows={rows} />;
 }
 
 /** Quiet empty block for a section (pages use the shared EmptyState). */

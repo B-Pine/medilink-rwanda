@@ -567,16 +567,17 @@
     transform: translateX(24px);
   }
 }
+/* the dialog is centred with the `translate` property; these animate `transform` on top of it */
 @keyframes dash-dialog-in {
   from {
     opacity: 0;
-    transform: translate(-50%, -48%) scale(0.98);
+    transform: translateY(8px) scale(0.98);
   }
 }
 @keyframes dash-dialog-out {
   to {
     opacity: 0;
-    transform: translate(-50%, -49%) scale(0.98);
+    transform: translateY(4px) scale(0.98);
   }
 }
 @keyframes dash-fade-in {

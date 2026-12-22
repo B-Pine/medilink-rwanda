@@ -57,6 +57,8 @@ const ALL_PAGES = {
     sheet: /^(Cancel appointment|Hagarika gahunda|Annuler le rendez-vous)$/,
   },
   inbox: { path: "/dashboard/notifications" },
+  // the header bell, open (viewport shot)
+  bell: { path: "/dashboard", menu: /^Notifications, / },
   review: { path: "/dashboard/dev/states" },
   records: { path: "/dashboard/records" },
   medications: { path: "/dashboard/medications" },
@@ -171,6 +173,11 @@ async function open(page, spec) {
       await settle(page);
     }
   }
+  if (spec.menu) {
+    await page.getByRole("button", { name: spec.menu }).first().click();
+    await page.getByRole("menu").waitFor();
+    await settle(page);
+  }
   if (spec.steps) {
     await page.locator("main button[aria-pressed]").first().click();
     await page.getByRole("button", { name: /^Continue$|^Komeza$|^Continuer$/ }).click();
@@ -187,7 +194,7 @@ async function open(page, spec) {
  */
 async function shoot(page, file, width, spec = {}) {
   const height = width < 768 ? 844 : 900;
-  if (spec.sheet) {
+  if (spec.sheet || spec.menu) {
     await page.screenshot({ path: file });
     return;
   }

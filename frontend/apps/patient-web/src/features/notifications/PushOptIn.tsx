@@ -131,9 +131,7 @@ export function PushOffBanner({ plain = false }: { plain?: boolean } = {}) {
       className={cx(
         "flex flex-col gap-3",
         // plain: one part of a panel that is already a surface
-        plain
-          ? "px-5 py-4 sm:px-6 sm:py-5"
-          : "rounded-2xl border border-border bg-surface p-5 sm:p-6",
+        plain ? "px-5 py-4 sm:px-6 sm:py-5" : "rounded-[1.75rem] bg-surface p-5 shadow-soft sm:p-6",
       )}
     >
       <div className="flex items-start gap-3">

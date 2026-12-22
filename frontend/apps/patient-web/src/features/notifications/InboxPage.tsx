@@ -1,30 +1,7 @@
 import { isApiError, type AppNotification } from "@medilink/api-client";
-import {
-  Alert,
-  Badge,
-  Button,
-  buttonClassName,
-  cx,
-  EmptyState,
-  formatKigaliTime,
-  Skeleton,
-} from "@medilink/ui";
+import { Badge, Button, buttonClassName, cx, formatKigaliTime, Skeleton } from "@medilink/ui";
 import { formatDate, kigaliDate } from "@medilink/ui/i18n";
-import {
-  ArrowRight,
-  BellSimple,
-  CalendarCheck,
-  CaretRight,
-  Checks,
-  Files,
-  FileText,
-  GearSix,
-  Pill,
-  ShieldCheck,
-  Ticket,
-  UserCircle,
-  type Icon,
-} from "@phosphor-icons/react";
+import { ArrowRight, BellSimple, Checks, GearSix, UserCircle } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -33,7 +10,8 @@ import { Link, useParams } from "react-router";
 import { paths } from "../../app/paths";
 import { useApi } from "../../app/services";
 import { useOnline } from "../../layout/PatientShell";
-import { PageHeader, panelClass, RowIcon, SegmentedTabs } from "../dashboard/kit";
+import { PageHeader, RowIcon } from "../dashboard/kit";
+import { Action, EmptyState, ErrorState, Segmented, StatusPill } from "../dashboard/ui";
 import {
   notificationKeys,
   safeActionPath,
@@ -42,6 +20,7 @@ import {
   useMarkRead,
   useUnreadCount,
 } from "./api";
+import { EventIcon, eventIcon } from "./eventIcon";
 import { PushOffBanner, PushOptIn } from "./PushOptIn";
 
 const PAGE_SIZE = 25;
@@ -63,46 +42,44 @@ function AboutChip({ patientId }: { patientId: string | null }) {
   );
 }
 
-/** An icon per kind of event, so the feed can be scanned by shape. */
-function eventIcon(eventType: string): Icon {
-  const type = eventType.toLowerCase();
-  if (/(booking|appointment)/.test(type)) return CalendarCheck;
-  if (/(queue|ticket|visit)/.test(type)) return Ticket;
-  if (/(prescription|pharmacy|medic)/.test(type)) return Pill;
-  if (/document/.test(type)) return Files;
-  if (/(record|clinical|lab|result|summary)/.test(type)) return FileText;
-  if (/(security|sign.?in|login|password|mfa)/.test(type)) return ShieldCheck;
-  return BellSimple;
-}
-
+/** One notification, open on the page: its icon, the title, two lines, when and about whom. */
 function Row({ item }: { item: AppNotification }) {
   const { t } = useTranslation();
   const when = useWhen();
   return (
-    <li className="relative">
-      {!item.is_read && (
-        <span
-          aria-hidden="true"
-          className="absolute top-1/2 left-1.5 size-2 -translate-y-1/2 rounded-full bg-brand"
-        />
-      )}
+    <li>
       <Link
         to={paths.notification(item.id)}
-        className="group flex items-start gap-4 px-4 py-4 text-fg no-underline transition-colors duration-150 hover:bg-subtle/70 sm:px-5"
+        className="group -mx-3 flex items-start gap-4 rounded-2xl px-3 py-3.5 text-fg no-underline transition-colors duration-150 hover:bg-surface hover:shadow-soft"
       >
-        <RowIcon icon={eventIcon(item.event_type)} tone={item.is_read ? "neutral" : "brand"} />
+        <span
+          aria-hidden="true"
+          className={cx(
+            "grid size-10 shrink-0 place-items-center rounded-full",
+            item.is_read ? "bg-subtle text-fg-muted" : "bg-brand-subtle text-brand",
+          )}
+        >
+          <EventIcon eventType={item.event_type} className="size-5" />
+        </span>
         <span className="flex min-w-0 flex-1 flex-col gap-1">
-          <span className="flex flex-wrap items-center gap-2">
-            <span className={cx("text-body", item.is_read ? "font-semibold" : "font-bold")}>
+          <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span
+              className={cx(
+                "text-body",
+                item.is_read ? "font-medium text-fg-secondary" : "font-semibold text-fg",
+              )}
+            >
               {item.title}
             </span>
-            {!item.is_read && <Badge tone="brand">{t("notifications.inbox.new")}</Badge>}
+            {!item.is_read && <StatusPill tone="brand">{t("notifications.inbox.new")}</StatusPill>}
             {item.priority !== "routine" && (
-              <Badge tone={item.priority === "critical" ? "danger" : "warning"}>
+              <StatusPill tone={item.priority === "critical" ? "danger" : "attention"}>
                 {t(`notifications.priority.${item.priority}`)}
-              </Badge>
+              </StatusPill>
             )}
-            {item.is_withdrawn && <Badge>{t("notifications.inbox.withdrawn")}</Badge>}
+            {item.is_withdrawn && (
+              <StatusPill tone="neutral">{t("notifications.inbox.withdrawn")}</StatusPill>
+            )}
           </span>
           <span className="line-clamp-2 text-body-sm text-fg-secondary">{item.body}</span>
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-caption text-fg-muted">
@@ -111,10 +88,6 @@ function Row({ item }: { item: AppNotification }) {
             <AboutChip patientId={item.patient_id} />
           </span>
         </span>
-        <CaretRight
-          aria-hidden="true"
-          className="mt-2.5 size-5 shrink-0 text-fg-muted transition-transform duration-150 group-hover:translate-x-0.5"
-        />
       </Link>
     </li>
   );
@@ -143,11 +116,7 @@ function States({
     );
   if (query.isError)
     return (
-      <Alert tone="danger" role="alert" title={t("notifications.loadError")}>
-        <Button variant="secondary" onClick={() => void query.refetch()}>
-          {t("common.retry")}
-        </Button>
-      </Alert>
+      <ErrorState message={t("notifications.loadError")} onRetry={() => void query.refetch()} />
     );
   return <>{children}</>;
 }
@@ -198,7 +167,7 @@ export function InboxPage() {
     else days.push({ label, rows: [item] });
   }
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex max-w-[52rem] flex-col gap-6 lg:gap-8">
       <PageHeader
         title={t("notifications.inbox.title")}
         subtitle={t("notifications.inbox.unreadSummary", { count: unread })}
@@ -206,28 +175,29 @@ export function InboxPage() {
           <>
             <Link
               to={paths.notificationSettings}
-              className={buttonClassName({ variant: "secondary" })}
+              className={buttonClassName({ variant: "ghost", className: "dash-press" })}
             >
               <GearSix aria-hidden="true" className="size-4" />
               {t("notifications.settings.link")}
             </Link>
             {all.length > 0 && (
-              <Button
+              <Action
+                variant="secondary"
                 disabled={unread === 0}
-                loading={markAll.isPending}
-                iconStart={<Checks aria-hidden="true" className="size-4" />}
+                pending={markAll.isPending}
+                icon={<Checks className="size-4" />}
                 onClick={() => markAll.mutate(all[0]?.created_at)}
               >
                 {t("notifications.inbox.markAll")}
-              </Button>
+              </Action>
             )}
           </>
         }
       />
       {!online && (
-        <Alert tone="warning" role="status">
+        <p role="status" className="m-0 rounded-2xl bg-attention-bg px-4 py-3 text-body-sm text-fg">
           {t("notifications.offline")}
-        </Alert>
+        </p>
       )}
       <PushOffBanner />
       <States query={list}>
@@ -235,14 +205,16 @@ export function InboxPage() {
           <EmptyState
             icon={BellSimple}
             title={t("notifications.inbox.empty")}
+            headingLevel={2}
             action={<PushOptIn compact />}
           />
         ) : (
-          <div className="flex flex-col gap-4">
-            <SegmentedTabs
+          <div className="flex flex-col gap-5">
+            <Segmented
               label={t("notifications.inbox.which")}
               value={filter}
               onChange={setFilter}
+              className="self-start"
               options={[
                 { value: "all", label: t("notifications.inbox.all") },
                 {
@@ -253,31 +225,27 @@ export function InboxPage() {
               ]}
             />
             {rows.length === 0 ? (
-              <div
-                className={cx(
-                  panelClass,
-                  "flex flex-col items-center gap-2 px-5 py-10 text-center",
-                )}
-              >
+              <div className="flex flex-col items-center gap-2 px-5 py-12 text-center">
                 <span
                   aria-hidden="true"
-                  className="grid size-12 place-items-center rounded-full bg-success-bg text-success"
+                  className="grid size-12 place-items-center rounded-full bg-brand-subtle text-brand"
                 >
                   <Checks weight="bold" className="size-6" />
                 </span>
                 <p className="m-0 font-semibold text-fg">{t("notifications.inbox.caughtUp")}</p>
               </div>
             ) : (
+              // one list, a heading per day; the days stick under the top bar while scrolling
               <ul
-                className={cx(panelClass, "m-0 flex list-none flex-col overflow-hidden p-0")}
+                className="m-0 flex list-none flex-col gap-4 p-0"
                 aria-label={t("notifications.inbox.title")}
               >
                 {days.map((day) => (
-                  <li key={day.label} className="border-b border-border last:border-b-0">
-                    <p className="m-0 border-b border-border bg-subtle/60 px-4 py-2 text-caption font-semibold tracking-wide text-fg-secondary uppercase first-letter:uppercase sm:px-5">
+                  <li key={day.label} className="flex flex-col">
+                    <h2 className="dash-sticky-month dash-overline z-[1] -mx-3 m-0 bg-page px-3 py-2 text-fg-muted first-letter:uppercase">
                       {day.label}
-                    </p>
-                    <ul className="m-0 flex list-none flex-col divide-y divide-border p-0">
+                    </h2>
+                    <ul className="m-0 flex list-none flex-col p-0">
                       {day.rows.map((item) => (
                         <Row key={item.id} item={item} />
                       ))}
@@ -344,8 +312,8 @@ export function NotificationDetailPage() {
       <PageHeader title={title} back={back} />
       <States query={item}>
         {data && (
-          <article className={cx(panelClass, "flex flex-col overflow-hidden")}>
-            <div className="flex flex-wrap items-center gap-3 border-b border-border px-5 py-4">
+          <article className="flex flex-col overflow-hidden rounded-[1.75rem] bg-surface shadow-soft">
+            <div className="flex flex-wrap items-center gap-3 border-b border-border px-5 py-4 sm:px-6">
               <RowIcon icon={eventIcon(data.event_type)} />
               <span className="flex min-w-0 flex-1 flex-col">
                 {data.facility && (
@@ -358,9 +326,11 @@ export function NotificationDetailPage() {
               {data.is_withdrawn && <Badge>{t("notifications.inbox.withdrawn")}</Badge>}
               <AboutChip patientId={data.patient_id} />
             </div>
-            <p className="m-0 p-5 text-body whitespace-pre-line text-fg">{data.body}</p>
+            <p className="m-0 px-5 py-5 text-body whitespace-pre-line text-fg sm:px-6">
+              {data.body}
+            </p>
             {path && path !== paths.notification(data.id) && (
-              <div className="border-t border-border bg-subtle/60 px-5 py-3">
+              <div className="border-t border-border px-5 py-4 sm:px-6">
                 <Link to={path} className={buttonClassName({})}>
                   {t("notifications.detail.open")}
                   <ArrowRight aria-hidden="true" className="size-4" />

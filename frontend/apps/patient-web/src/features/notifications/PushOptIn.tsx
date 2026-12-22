@@ -1,5 +1,5 @@
 import { readPreference, writePreference } from "@medilink/ui";
-import { Alert, Button, Card, cx } from "@medilink/ui";
+import { Alert, Button, cx } from "@medilink/ui";
 import { BellRinging, BellSlash, DeviceMobile, X } from "@phosphor-icons/react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -112,7 +112,7 @@ function dismissedNow(): boolean {
  * supported but off; "Not now" hides it for 7 days (a UI flag in localStorage, no personal data;
  * storage errors are ignored inside `writePreference`).
  */
-export function PushOffBanner() {
+export function PushOffBanner({ plain = false }: { plain?: boolean } = {}) {
   const { t } = useTranslation();
   const { state, turnOn } = usePush();
   const [dismissed, setDismissed] = useState(dismissedNow);
@@ -124,37 +124,52 @@ export function PushOffBanner() {
     );
     setDismissed(true);
   };
+  // a calm card (upgrade 18): one quiet icon, the reason, then the choice; green only on the icon
   return (
-    <Card
-      as="section"
+    <section
       aria-labelledby="push-off-banner"
-      padding="md"
-      className="flex flex-col gap-3 border-brand bg-brand-subtle sm:flex-row sm:items-center"
+      className={cx(
+        "flex flex-col gap-3",
+        // plain: one part of a panel that is already a surface
+        plain
+          ? "px-5 py-4 sm:px-6 sm:py-5"
+          : "rounded-2xl border border-border bg-surface p-5 sm:p-6",
+      )}
     >
-      <BellRinging aria-hidden="true" weight="duotone" className="size-8 shrink-0 text-brand" />
-      <div className="flex flex-1 flex-col gap-1">
-        <h2 id="push-off-banner" className="m-0 text-body font-bold text-on-brand-subtle">
-          {t("notifications.banner.title")}
-        </h2>
-        <p className="m-0 text-body-sm text-on-brand-subtle">{t("notifications.banner.body")}</p>
-        {turnOn.isError && (
-          <p role="alert" className="m-0 text-body-sm font-semibold text-danger">
-            {t("notifications.push.failed")}
+      <div className="flex items-start gap-3">
+        <BellRinging aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-brand" />
+        <div className="flex flex-1 flex-col gap-1">
+          <h2 id="push-off-banner" className="m-0 text-body font-semibold text-fg">
+            {t("notifications.banner.title")}
+          </h2>
+          <p className="m-0 text-body-sm text-pretty text-fg-secondary">
+            {t("notifications.banner.body")}
           </p>
-        )}
+          {turnOn.isError && (
+            <p role="alert" className="m-0 text-body-sm font-medium text-danger">
+              {t("notifications.push.failed")}
+            </p>
+          )}
+        </div>
       </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <Button loading={turnOn.isPending} onClick={() => turnOn.mutate()}>
+      <div className="flex flex-wrap items-center gap-2 pl-8">
+        <Button
+          variant="secondary"
+          size="sm"
+          loading={turnOn.isPending}
+          onClick={() => turnOn.mutate()}
+        >
           {t("notifications.push.turnOn")}
         </Button>
         <Button
           variant="ghost"
+          size="sm"
           onClick={dismiss}
-          iconStart={<X aria-hidden="true" className="size-icon" />}
+          iconStart={<X aria-hidden="true" className="size-4" />}
         >
           {t("notifications.banner.notNow")}
         </Button>
       </div>
-    </Card>
+    </section>
   );
 }

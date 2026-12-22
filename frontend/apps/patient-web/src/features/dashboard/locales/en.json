@@ -110,14 +110,16 @@
     "actions": {
       "findCare": "Find care",
       "findCareBody": "Facilities near you",
-      "book": "Book appointment",
+      "book": "Book a visit",
       "bookBody": "Choose a time",
       "records": "My records",
       "recordsBody": "Visits and results",
       "family": "My family",
       "familyBody": "People you care for",
       "documents": "Documents",
-      "documentsBody": "Letters and reports"
+      "documentsBody": "Letters and reports",
+      "joinToday": "Join a queue today",
+      "joinTodayBody": "From home, where allowed"
     },
     "upcoming": "Upcoming appointments",
     "activity": "Recent activity",
@@ -174,7 +176,14 @@
       "items_other": "{{count}} medicines",
       "until": "Valid until {{date}}",
       "empty": "No active medicines"
-    }
+    },
+    "noUpcomingTitle": "No upcoming visits",
+    "noUpcomingBody": "When you book a time or join a queue, it shows here.",
+    "offer": "The facility proposed a new time",
+    "answerBy": "Answer by {{time}}",
+    "review": "Review",
+    "bookForFamily": "Book for someone in your family",
+    "call912": "Call 912"
   },
   "reminders": {
     "title": "Reminders",
@@ -265,7 +274,8 @@
     "showCode": "Show this code at reception.",
     "changeUntil": "You can change or cancel until {{time}}.",
     "changeClosed": "Cancelling now counts as late.",
-    "directions": "Get directions"
+    "directions": "Get directions",
+    "closedReason": "Changes closed at {{time}}. Call the facility to change this visit."
   },
   "reschedule": {
     "title": "Choose a new time",

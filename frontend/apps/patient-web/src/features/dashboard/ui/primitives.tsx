@@ -110,16 +110,24 @@ export function Card({ as: Component = "section", className, children, ...props 
   );
 }
 
-/** The one big object of a page (the next visit, the empty start): 24 px corners, 28 px padding. */
+/** The one raised object of a page (the next visit, the empty start): no outline, a soft lift. */
 export function HeroCard({
   as: Component = "section",
   className,
   children,
+  flush = false,
   ...props
-}: SurfaceProps) {
+}: SurfaceProps & {
+  /** Bands and footers run edge to edge; the parts pad themselves. */
+  flush?: boolean;
+}) {
   return (
     <Component
-      className={cx("rounded-3xl border border-border bg-surface p-5 sm:p-7", className)}
+      className={cx(
+        "rounded-[1.75rem] bg-surface shadow-hero",
+        flush ? "overflow-hidden" : "p-5 sm:p-7",
+        className,
+      )}
       {...props}
     >
       {children}
@@ -138,12 +146,15 @@ export function CardHeader({
   title,
   action,
   level = 2,
+  compact = false,
   className,
 }: {
   id: string;
   title: ReactNode;
   action?: { to: string; label: string } | undefined;
   level?: 2 | 3;
+  /** A panel's section: the H2 at body size. */
+  compact?: boolean;
   className?: string;
 }) {
   const Heading = level === 2 ? "h2" : "h3";
@@ -151,12 +162,79 @@ export function CardHeader({
     <div className={cx("flex min-h-8 items-center justify-between gap-3", className)}>
       <Heading
         id={id}
-        className={cx("m-0 text-fg", level === 2 ? "dash-h2" : "text-body font-semibold")}
+        className={cx(
+          "m-0 text-fg",
+          level === 2 && !compact ? "dash-h2" : "text-body font-semibold",
+        )}
       >
         {title}
       </Heading>
       {action && <QuietLink to={action.to}>{action.label}</QuietLink>}
     </div>
+  );
+}
+
+/**
+ * A list section (2026-12 review: fewer boxes). "open": straight on the page, the heading and its
+ * rows, no surface. "panel": one part of a {@link Panel}, split from the next by a hairline.
+ */
+export function ListSection({
+  id,
+  title,
+  action,
+  children,
+  variant = "open",
+  className,
+  as: Component = "section",
+}: {
+  id: string;
+  title: ReactNode;
+  action?: { to: string; label: string } | undefined;
+  children: ReactNode;
+  variant?: "open" | "panel";
+  className?: string;
+  as?: "section" | "nav";
+}) {
+  const panel = variant === "panel";
+  return (
+    <Component
+      aria-labelledby={id}
+      className={cx("flex min-w-0 flex-col", panel ? "gap-1 py-4 sm:py-5" : "gap-1.5", className)}
+    >
+      <CardHeader
+        id={id}
+        title={title}
+        action={action}
+        compact={panel}
+        className={panel ? "px-5 sm:px-6" : undefined}
+      />
+      {children}
+    </Component>
+  );
+}
+
+/** A soft surface that holds several {@link ListSection}s: no outline, hairlines between parts. */
+export function Panel({
+  children,
+  className,
+  label,
+}: {
+  children: ReactNode;
+  className?: string;
+  /** Names the panel as a complementary landmark (the overview's side column). */
+  label?: string;
+}) {
+  const Component = label ? "aside" : "div";
+  return (
+    <Component
+      aria-label={label}
+      className={cx(
+        "flex min-w-0 flex-col rounded-[1.75rem] bg-surface shadow-soft [&>*+*]:border-t [&>*+*]:border-border",
+        className,
+      )}
+    >
+      {children}
+    </Component>
   );
 }
 
@@ -284,6 +362,7 @@ export function EmptyState({
   action,
   className,
   headingLevel,
+  compact = false,
 }: {
   icon: Icon;
   title: ReactNode;
@@ -292,12 +371,15 @@ export function EmptyState({
   className?: string;
   /** A real heading when the empty state is the whole section. */
   headingLevel?: 2 | 3;
+  /** Inside a small card: less air above and below. */
+  compact?: boolean;
 }) {
   const Title = headingLevel === 2 ? "h2" : headingLevel === 3 ? "h3" : "p";
   return (
     <div
       className={cx(
-        "flex flex-col items-center gap-2 px-4 py-10 text-center text-pretty",
+        "flex flex-col items-center gap-2 px-4 text-center text-pretty",
+        compact ? "py-6" : "py-10",
         className,
       )}
     >

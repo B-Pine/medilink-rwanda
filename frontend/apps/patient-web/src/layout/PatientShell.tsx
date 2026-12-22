@@ -274,7 +274,14 @@ function AccountMenu() {
  * "Whose care" (upgrade 12 §9): shown once the account cares for someone else too. The trigger
  * names the person and the relationship, then "Switch profile" for screen readers.
  */
-function ProfileSwitch({ block = false }: { block?: boolean }) {
+function ProfileSwitch({
+  block = false,
+  onSwitched,
+}: {
+  block?: boolean;
+  /** The More sheet closes itself once a profile is chosen. */
+  onSwitched?: () => void;
+}) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
@@ -289,6 +296,7 @@ function ProfileSwitch({ block = false }: { block?: boolean }) {
     list[0]!;
   const switchTo = (id: string) => {
     rememberProfile(id);
+    onSwitched?.();
     if (patientId) void navigate(location.pathname.replace(patientId, id));
     else void navigate(paths.profileOf(id));
   };
@@ -517,7 +525,7 @@ function MoreSheet({
                 </span>
               </span>
             </Link>
-            <ProfileSwitch block />
+            <ProfileSwitch block onSwitched={close} />
           </div>
         )}
         <nav aria-label={t("dashboard.nav.more")}>
@@ -703,12 +711,12 @@ export function PatientShell() {
     return () => observer.disconnect();
   }, []);
 
-  // A new page closes the tablet overlay and the More sheet
+  // A new page closes the tablet overlay. The More sheet closes from its own links and switcher
+  // instead: closing it on any path change raced late route transitions and shut it just opened.
   const [shownPath, setShownPath] = useState(pathname);
   if (shownPath !== pathname) {
     setShownPath(pathname);
     setTabletOpen(false);
-    setMoreOpen(false);
   }
 
   // Ctrl/Cmd+K anywhere, or "/" outside a field, opens search
@@ -783,10 +791,10 @@ export function PatientShell() {
                   {!md && (
                     <a
                       href={EMERGENCY_TEL}
+                      aria-label={t("dashboard.nav.emergencyCall")}
                       className="inline-flex min-h-target items-center gap-1 rounded-full px-2.5 text-body-sm font-medium tabular-nums text-danger no-underline hover:bg-danger-bg"
                     >
                       <Phone aria-hidden="true" weight="fill" className="size-5" />
-                      <span className="sr-only">{t("dashboard.nav.emergencyCall")}</span>
                       <span aria-hidden="true">912</span>
                     </a>
                   )}

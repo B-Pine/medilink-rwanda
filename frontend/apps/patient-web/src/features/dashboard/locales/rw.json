@@ -117,7 +117,9 @@
       "family": "Umuryango wanjye",
       "familyBody": "Abo witaho",
       "documents": "Inyandiko",
-      "documentsBody": "Amabaruwa na raporo"
+      "documentsBody": "Amabaruwa na raporo",
+      "joinToday": "Jya ku murongo uyu munsi",
+      "joinTodayBody": "Uri mu rugo, aho byemewe"
     },
     "upcoming": "Gahunda zitegerejwe",
     "activity": "Ibiheruka",
@@ -174,7 +176,14 @@
       "items_other": "Imiti {{count}}",
       "until": "Igeza ku wa {{date}}",
       "empty": "Nta miti urimo gufata"
-    }
+    },
+    "noUpcomingTitle": "Nta ruzinduko rutegerejwe",
+    "noUpcomingBody": "Nufata isaha cyangwa ukajya ku murongo, bizagaragara hano.",
+    "offer": "Ikigo cyagusabye isaha nshya",
+    "answerBy": "Subiza bitarenze {{time}}",
+    "review": "Reba",
+    "bookForFamily": "Fatira gahunda umuntu wo mu muryango",
+    "call912": "Hamagara 912"
   },
   "reminders": {
     "title": "Ibyibutswa",
@@ -265,7 +274,8 @@
     "showCode": "Erekana iyi kode ku kwakira abarwayi.",
     "changeUntil": "Ushobora guhindura cyangwa guhagarika kugeza {{time}}.",
     "changeClosed": "Guhagarika ubu bibarwa nko guhagarika bitinze.",
-    "directions": "Inzira ijyayo"
+    "directions": "Inzira ijyayo",
+    "closedReason": "Impinduka zafunzwe ku wa {{time}}. Hamagara ikigo kugira ngo uhindure uru ruzinduko."
   },
   "reschedule": {
     "title": "Hitamo isaha nshya",

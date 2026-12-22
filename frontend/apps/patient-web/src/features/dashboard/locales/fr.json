@@ -117,7 +117,9 @@
       "family": "Ma famille",
       "familyBody": "Vos proches",
       "documents": "Documents",
-      "documentsBody": "Lettres et comptes rendus"
+      "documentsBody": "Lettres et comptes rendus",
+      "joinToday": "Rejoindre une file aujourd'hui",
+      "joinTodayBody": "Depuis chez vous, si c'est permis"
     },
     "upcoming": "Prochains rendez-vous",
     "activity": "Activité récente",
@@ -174,7 +176,14 @@
       "items_other": "{{count}} médicaments",
       "until": "Valable jusqu’au {{date}}",
       "empty": "Aucun médicament en cours"
-    }
+    },
+    "noUpcomingTitle": "Aucune visite à venir",
+    "noUpcomingBody": "Quand vous réservez une heure ou rejoignez une file, elle s'affiche ici.",
+    "offer": "L'établissement propose une nouvelle heure",
+    "answerBy": "Répondez avant le {{time}}",
+    "review": "Voir",
+    "bookForFamily": "Réserver pour un proche",
+    "call912": "Appeler le 912"
   },
   "reminders": {
     "title": "Rappels",
@@ -265,7 +274,8 @@
     "showCode": "Montrez ce code à l'accueil.",
     "changeUntil": "Vous pouvez modifier ou annuler jusqu'au {{time}}.",
     "changeClosed": "Annuler maintenant compte comme tardif.",
-    "directions": "Itinéraire"
+    "directions": "Itinéraire",
+    "closedReason": "Modifications fermées depuis le {{time}}. Appelez l'établissement pour changer cette visite."
   },
   "reschedule": {
     "title": "Choisir une nouvelle heure",

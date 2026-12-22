@@ -37,9 +37,15 @@ export function TicketPass({
   actions,
   footer,
   headingLevel = 2,
+  layout = "stack",
+  raised = false,
   className,
 }: {
   visit: PatientVisit;
+  /** "row": from 768 px the stub sits left of the facts, like a boarding pass. */
+  layout?: "stack" | "row";
+  /** The page's one raised object: no outline, a shadow that follows the notches. */
+  raised?: boolean;
   /** The list form: a smaller number, the metrics on one line. */
   compact?: boolean;
   /** Several profiles on the account: say whose ticket this is. */
@@ -62,17 +68,31 @@ export function TicketPass({
   const Heading = headingLevel === 2 ? "h2" : "h3";
   const titleId = `pass-${visit.visit_id}`;
   const waiting = visit.state === "waiting";
+  const row = layout === "row";
 
   return (
-    <article aria-labelledby={titleId} className={cx("flex flex-col", className)}>
+    <article
+      aria-labelledby={titleId}
+      className={cx(
+        "flex flex-col",
+        row && "dash-pass-row",
+        raised && "dash-pass-raised",
+        className,
+      )}
+    >
       {/* the band: the number and where */}
       <div
         className={cx(
           "dash-pass-top relative flex flex-col rounded-t-3xl border border-b-0 transition-colors duration-300",
           compact ? "gap-2 px-5 pt-4 pb-5" : "gap-3 px-5 pt-5 pb-6 sm:px-7 sm:pt-6",
+          row &&
+            "md:w-[44%] md:shrink-0 md:justify-center md:rounded-tr-none md:rounded-bl-3xl md:border-r-0 md:border-b md:py-7",
           called
             ? "border-primary bg-primary text-on-primary"
-            : "border-border bg-brand-subtle text-on-brand-subtle",
+            : cx(
+                raised ? "border-transparent" : "border-border",
+                "bg-brand-subtle text-on-brand-subtle",
+              ),
         )}
       >
         <div className="flex items-start justify-between gap-3">
@@ -111,8 +131,11 @@ export function TicketPass({
       {/* the body: what is happening, the facility's numbers */}
       <div
         className={cx(
-          "dash-pass-bottom flex flex-col rounded-b-3xl border border-t-0 border-border bg-surface",
+          "dash-pass-bottom flex flex-col rounded-b-3xl border border-t-0 bg-surface",
+          raised ? "border-transparent" : "border-border",
           compact ? "gap-3 px-5 pt-5 pb-4" : "gap-5 px-5 pt-6 pb-5 sm:px-7 sm:pb-6",
+          row &&
+            "md:min-w-0 md:flex-1 md:justify-center md:rounded-tr-3xl md:rounded-bl-none md:border-t md:border-l-0 md:py-7",
         )}
       >
         {headline && (

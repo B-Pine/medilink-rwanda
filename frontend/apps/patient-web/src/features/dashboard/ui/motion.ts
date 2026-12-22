@@ -50,7 +50,10 @@ export const DATE_MORPH = "appt-date";
 
 /** On a row click: only the clicked row's date block takes part in the morph. */
 export function markDateMorph(row: HTMLElement | null): void {
-  const block = row?.querySelector<HTMLElement>("[data-date-block]");
+  // the visible one (a hero shows a larger block on wide screens, a smaller one on phones)
+  const block = Array.from(row?.querySelectorAll<HTMLElement>("[data-date-block]") ?? []).find(
+    (candidate) => candidate.getClientRects().length > 0,
+  );
   if (!block) return;
   document
     .querySelectorAll<HTMLElement>("[data-date-block]")

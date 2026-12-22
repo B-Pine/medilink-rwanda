@@ -349,6 +349,51 @@ export const queueMocks: FeatureMockFactory = (context) => {
       until: null,
     };
   };
+  /**
+   * Mock-only review states (patient dashboard redesign, context.scenario): `called` puts the first
+   * ticket on "your turn", `remote` adds a remote ticket for a dependant that still needs "I'm
+   * here", `empty` shows no ticket. The seeds stay as they are.
+   */
+  const reviewStates = (rows: PatientVisit[]): PatientVisit[] => {
+    const states = context.scenario();
+    if (states.includes("empty")) return [];
+    let out = rows;
+    if (states.includes("called") && out[0])
+      out = [
+        { ...out[0], state: "called", service_point: "Room 4", ahead: 0, leave_by: null },
+        ...out.slice(1),
+      ];
+    if (states.includes("remote"))
+      out = [
+        ...out,
+        {
+          visit_id: "9b2f1c3d-7777-4000-8000-0000000000e1",
+          patient_id: "9b2f1c3d-1111-4000-8000-0000000000c1",
+          patient_display_name: "Keza Uwase",
+          facility_id: FACILITIES.remera.id,
+          facility_name: FACILITIES.remera.name,
+          service_name_i18n: {
+            en: "General consultation",
+            rw: "Kwisuzumisha muri rusange",
+            fr: "Consultation générale",
+          },
+          ticket_number: "G-031",
+          state: "waiting",
+          stage: "consultation",
+          service_point: null,
+          ahead: 7,
+          estimate: { min: 35, max: 55, status: null, until: null },
+          leave_by: new Date(Date.now() + 18 * 60_000).toISOString(),
+          travel_minutes: 15,
+          is_remote: true,
+          remote_arrival_claimed_at: null,
+          remote_arrival_confirmed_at: null,
+          version: 1,
+          updated_at: now(),
+        },
+      ];
+    return out;
+  };
   /** PT1 row of the patient tracker. */
   const tracker = (t: MockTicket): PatientVisit => {
     const est = estimate(t);
@@ -1219,7 +1264,7 @@ export const queueMocks: FeatureMockFactory = (context) => {
         const out = db.tickets
           .filter((t) => mine.has(t.patient_id) && ACTIVE.includes(t.state))
           .map(tracker);
-        return HttpResponse.json({ results: out });
+        return HttpResponse.json({ results: reviewStates(out) });
       }),
       // B8 remote join (contract sprint-05 §3.2). The 11:00 cutoff is not simulated, so the mocks
       // behave the same at any time of day; a service without remote join answers 422.

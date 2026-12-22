@@ -284,7 +284,8 @@
       "past": "Vos visites passées s'afficheront ici.",
       "cancelled": "Les visites annulées s'afficheront ici."
     },
-    "copyCode": "Copier le code"
+    "copyCode": "Copier le code",
+    "keep": "Garder le rendez-vous"
   },
   "reschedule": {
     "title": "Choisir une nouvelle heure",
@@ -302,7 +303,8 @@
     "expired": "Délai écoulé. Choisissez à nouveau.",
     "oldFreed": "Votre heure actuelle n'est libérée qu'une fois la nouvelle confirmée.",
     "otherTime": "Choisir une autre heure",
-    "confirm": "Confirmer la nouvelle heure"
+    "confirm": "Confirmer la nouvelle heure",
+    "tryNext": "Essayez la semaine suivante avec la flèche ci-dessus."
   },
   "queue": {
     "title": "Ma file d'attente",

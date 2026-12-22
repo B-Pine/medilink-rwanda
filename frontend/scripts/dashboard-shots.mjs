@@ -39,6 +39,23 @@ const ALL_PAGES = {
     path: "/dashboard/book/kigali-clinic",
     steps: ["who", "what"],
   },
+  // sheets: Keza's upcoming visit (reschedulable in the mocks); viewport shots of the open sheet
+  reschedule: {
+    from: "/dashboard/appointments",
+    linkText: "Keza",
+    sheet: /^(Reschedule|Hindura isaha|Déplacer)$/,
+  },
+  "reschedule-review": {
+    from: "/dashboard/appointments",
+    linkText: "Keza",
+    sheet: /^(Reschedule|Hindura isaha|Déplacer)$/,
+    chooseTime: true,
+  },
+  cancel: {
+    from: "/dashboard/appointments",
+    linkText: "Keza",
+    sheet: /^(Cancel appointment|Hagarika gahunda|Annuler le rendez-vous)$/,
+  },
   inbox: { path: "/dashboard/notifications" },
   review: { path: "/dashboard/dev/states" },
   records: { path: "/dashboard/records" },
@@ -119,17 +136,21 @@ async function open(page, spec) {
           [...document.querySelectorAll("main a")].some((a) =>
             new RegExp(pattern).test(a.getAttribute("href") ?? ""),
           ),
-        spec.link.source,
+        (spec.link ?? /\/dashboard\/appointments\/./).source,
         { timeout: 20000 },
       )
       .catch(() => undefined);
-    const href = await page
-      .locator("main a")
-      .evaluateAll(
-        (links, pattern) =>
-          links.map((a) => a.getAttribute("href")).find((h) => h && new RegExp(pattern).test(h)),
-        spec.link.source,
-      );
+    const href = spec.linkText
+      ? await page.locator("main a", { hasText: spec.linkText }).first().getAttribute("href")
+      : await page
+          .locator("main a")
+          .evaluateAll(
+            (links, pattern) =>
+              links
+                .map((a) => a.getAttribute("href"))
+                .find((h) => h && new RegExp(pattern).test(h)),
+            spec.link.source,
+          );
     if (!href) throw new Error(`no link ${spec.link} on ${spec.from}`);
     await page.goto(`${BASE}${href}`);
   }
@@ -137,6 +158,18 @@ async function open(page, spec) {
   if (spec.click) {
     await page.getByRole("button", { name: spec.click, exact: true }).first().click();
     await settle(page);
+  }
+  if (spec.sheet) {
+    await page.getByRole("button", { name: spec.sheet }).first().click();
+    const dialog = page.getByRole("dialog");
+    await dialog.waitFor();
+    await settle(page);
+    if (spec.chooseTime) {
+      // the second group is the day's free times (the first is the week of days)
+      await dialog.getByRole("group").last().getByRole("button").first().click();
+      await dialog.locator("dl").waitFor();
+      await settle(page);
+    }
   }
   if (spec.steps) {
     await page.locator("main button[aria-pressed]").first().click();
@@ -152,8 +185,12 @@ async function open(page, spec) {
  * Full-page shots with fixed bars where they belong: the viewport grows to the page's height (so
  * the phone tab bar sits at the bottom, not half-way down), then goes back.
  */
-async function shoot(page, file, width) {
+async function shoot(page, file, width, spec = {}) {
   const height = width < 768 ? 844 : 900;
+  if (spec.sheet) {
+    await page.screenshot({ path: file });
+    return;
+  }
   const full = await page.evaluate(() => document.documentElement.scrollHeight);
   await page.setViewportSize({ width, height: Math.max(height, Math.min(full, 8000)) });
   await page.waitForTimeout(250);
@@ -175,7 +212,7 @@ for (const theme of themes) {
           .map((part) => `-${part}`)
           .join("");
         const file = resolve(out, `${name}-${width}-${theme}${suffix}.png`);
-        await shoot(page, file, width);
+        await shoot(page, file, width, ALL_PAGES[name]);
         count += 1;
         console.log("saved", file);
       } catch (error) {

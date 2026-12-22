@@ -284,7 +284,8 @@
       "past": "Ingendo wagize zizagaragara hano.",
       "cancelled": "Ingendo zahagaritswe zizagaragara hano."
     },
-    "copyCode": "Koporora kode"
+    "copyCode": "Koporora kode",
+    "keep": "Gumana iyi gahunda"
   },
   "reschedule": {
     "title": "Hitamo isaha nshya",
@@ -302,7 +303,8 @@
     "expired": "Igihe cyarangiye. Ongera uhitemo.",
     "oldFreed": "Isaha ufite ubu irekurwa gusa iyo inshya yemejwe.",
     "otherTime": "Hitamo indi saha",
-    "confirm": "Emeza isaha nshya"
+    "confirm": "Emeza isaha nshya",
+    "tryNext": "Gerageza icyumweru gikurikira ukoresheje akambi kari hejuru."
   },
   "queue": {
     "title": "Umurongo wanjye",

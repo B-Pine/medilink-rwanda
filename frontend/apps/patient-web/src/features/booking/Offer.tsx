@@ -1,12 +1,21 @@
 import { isApiError, type Booking, type RespondInput } from "@medilink/api-client";
-import { Alert, Button, Card, Dialog, SelectField, SwitchField, TextField } from "@medilink/ui";
+import {
+  AdaptiveSheet,
+  Alert,
+  Button,
+  buttonClassName,
+  Card,
+  SwitchField,
+  TextField,
+} from "@medilink/ui";
 import { ArrowRight, CalendarDots, Clock, Copy } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useApi } from "../../app/services";
 import { bookingsKey } from "./BookPage";
+import { TimeChips, WeekStrip, type WeekDay } from "../dashboard/ui";
 import { day, time } from "./discovery";
 
 function useRespond(booking: Booking, onDone?: () => void) {
@@ -21,12 +30,15 @@ function useRespond(booking: Booking, onDone?: () => void) {
   });
 }
 
-/** "Choose another time": a day, a free time, then the hold answers the offer (B10). */
+/**
+ * "Choose another time": a day, a free time, then the hold answers the offer (B10). The chip
+ * spins while the server holds the time and answers; a time someone else took is struck through.
+ */
 function OtherTime({ booking, onClose }: { booking: Booking; onClose: () => void }) {
-  const { t, i18n } = useTranslation();
-  const lang = i18n.resolvedLanguage ?? "rw";
+  const { t } = useTranslation();
   const api = useApi();
-  const [date, setDate] = useState("");
+  const [date, setDate] = useState<string | null>(null);
+  const [taken, setTaken] = useState<ReadonlySet<string>>(() => new Set());
   const week = useQuery({
     queryKey: ["booking", "offer-slots", booking.facility_slug, booking.service_id],
     queryFn: () => api.booking.slots(booking.facility_slug, { service_id: booking.service_id }),
@@ -37,65 +49,75 @@ function OtherTime({ booking, onClose }: { booking: Booking; onClose: () => void
       const hold = await api.booking.hold(slotId);
       return respond.mutateAsync({ hold_id: hold.hold_id });
     },
+    onError: (error, slotId) => {
+      if (isApiError(error) && error.status === 409) setTaken((ids) => new Set(ids).add(slotId));
+    },
   });
-  const days = (week.data?.days ?? []).filter((d) => d.slots.length > 0);
-  const chosen = days.find((d) => d.date === date) ?? days[0];
+  const days: WeekDay[] = (week.data?.days ?? []).map((d) => ({
+    date: d.date,
+    free: d.slots.filter((s) => !taken.has(s.id)).length,
+  }));
+  const chosen =
+    days.find((d) => d.date === date && d.free > 0)?.date ??
+    days.find((d) => d.free > 0)?.date ??
+    null;
+  const slots = week.data?.days.find((d) => d.date === chosen)?.slots ?? [];
   const error = pick.error ?? respond.error;
   return (
-    <Dialog
+    <AdaptiveSheet
       open
-      onOpenChange={(o) => !o && onClose()}
+      desktop="side"
+      onOpenChange={(o) => !o && !pick.isPending && onClose()}
       title={t("booking.offer.otherTitle")}
       closeLabel={t("booking.upcoming.keep")}
       footer={
-        <Button variant="secondary" onClick={onClose}>
+        <Button variant="secondary" onClick={onClose} disabled={pick.isPending}>
           {t("booking.upcoming.keep")}
         </Button>
       }
     >
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-6">
         {week.isPending ? (
-          <p className="m-0">{t("booking.offer.loading")}</p>
-        ) : days.length === 0 ? (
-          <Alert tone="info">{t("booking.offer.noTimes")}</Alert>
+          <p className="m-0 text-fg-secondary">{t("booking.offer.loading")}</p>
+        ) : !chosen ? (
+          <p className="m-0 rounded-2xl bg-subtle px-4 py-4 text-body-sm text-fg-secondary">
+            {t("booking.offer.noTimes")}
+          </p>
         ) : (
           <>
-            <SelectField
+            <WeekStrip
               label={t("booking.offer.day")}
-              value={chosen?.date ?? ""}
-              onChange={(e) => setDate(e.target.value)}
-            >
-              {days.map((d) => (
-                <option key={d.date} value={d.date}>
-                  {day(`${d.date}T12:00:00+02:00`, lang)}
-                </option>
-              ))}
-            </SelectField>
-            <div
-              role="group"
-              aria-label={t("booking.offer.times")}
-              className="flex flex-wrap gap-2"
-            >
-              {(chosen?.slots ?? []).map((s) => (
-                <Button
-                  key={s.id}
-                  variant="secondary"
-                  loading={pick.isPending && pick.variables === s.id}
-                  onClick={() => pick.mutate(s.id)}
-                >
-                  {time(s.starts_at, lang)}
-                </Button>
-              ))}
-            </div>
+              days={days}
+              value={chosen}
+              onChange={(next) => {
+                setDate(next);
+                pick.reset();
+              }}
+            />
+            <TimeChips
+              label={t("booking.offer.times")}
+              slots={slots}
+              selectedId={null}
+              holdingId={pick.isPending ? (pick.variables ?? null) : null}
+              takenIds={taken}
+              onSelect={(slot) => pick.mutate(slot.id)}
+            />
           </>
         )}
         {error && (
-          <Alert tone="danger" role="alert">
-            {isApiError(error) ? error.message : t("booking.flow.failed")}
+          <Alert
+            tone={isApiError(error) && error.status === 409 ? "warning" : "danger"}
+            role="alert"
+          >
+            {isApiError(error) && error.status === 409
+              ? t("booking.flow.takenNone")
+              : isApiError(error)
+                ? error.message
+                : t("booking.flow.failed")}
           </Alert>
         )}
       </div>
-    </Dialog>
+    </AdaptiveSheet>
   );
 }
 
@@ -108,6 +130,7 @@ export function OfferBanner({ booking }: { booking: Booking }) {
   const lang = i18n.resolvedLanguage ?? "rw";
   const [other, setOther] = useState(false);
   const [cancelling, setCancelling] = useState(false);
+  const keep = useRef<HTMLButtonElement>(null);
   const respond = useRespond(booking, () => setCancelling(false));
   const change = booking.pending_change;
   if (!change) return null;
@@ -189,17 +212,24 @@ export function OfferBanner({ booking }: { booking: Booking }) {
       )}
       {other && <OtherTime booking={booking} onClose={() => setOther(false)} />}
       {cancelling && (
-        <Dialog
+        <AdaptiveSheet
           open
-          onOpenChange={(o) => !o && setCancelling(false)}
+          onOpenChange={(o) => !o && !respond.isPending && setCancelling(false)}
           title={t("booking.upcoming.cancelTitle")}
           description={t("booking.offer.cancelBody", { code: booking.booking_code })}
           closeLabel={t("booking.upcoming.keep")}
+          initialFocus={keep}
           footer={
             <>
-              <Button variant="secondary" onClick={() => setCancelling(false)}>
-                {t("booking.upcoming.keep")}
-              </Button>
+              <button
+                ref={keep}
+                type="button"
+                onClick={() => setCancelling(false)}
+                disabled={respond.isPending}
+                className={buttonClassName({ variant: "secondary" })}
+              >
+                {t("dashboard.appointments.keep")}
+              </button>
               <Button
                 variant="danger"
                 loading={respond.isPending}
@@ -215,7 +245,7 @@ export function OfferBanner({ booking }: { booking: Booking }) {
               {isApiError(respond.error) ? respond.error.message : t("booking.flow.failed")}
             </Alert>
           )}
-        </Dialog>
+        </AdaptiveSheet>
       )}
     </section>
   );

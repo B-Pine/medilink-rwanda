@@ -284,7 +284,8 @@
       "past": "Visits you have had will show here.",
       "cancelled": "Visits that were cancelled will show here."
     },
-    "copyCode": "Copy code"
+    "copyCode": "Copy code",
+    "keep": "Keep appointment"
   },
   "reschedule": {
     "title": "Choose a new time",
@@ -302,7 +303,8 @@
     "expired": "Time ran out. Choose again.",
     "oldFreed": "Your current time is released only when the new one is confirmed.",
     "otherTime": "Choose another time",
-    "confirm": "Confirm new time"
+    "confirm": "Confirm new time",
+    "tryNext": "Try next week with the arrow above."
   },
   "queue": {
     "title": "My queue",
